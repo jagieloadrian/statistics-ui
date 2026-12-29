@@ -1,47 +1,48 @@
 # Plan: sign-in with Authentik in Statistics-UI
 
-Status: plan, nothing built. Depends on StatisticsService `docs/authentik-plan.md` (phases 0 and 1). Standard:
-`general/04-backend` (Identity and roles), `kotlin/06-compose-multiplatform`.
+Status: plan, nothing built. Depends on StatisticsService `docs/authentik-plan.md`, which holds the decisions, groups
+and API. Standard: `general/04-backend` (Identity and roles), `kotlin/06-compose-multiplatform`.
 
 ## Where we are
 
-`auth/ProviderSignIn` (web redirect, desktop loopback with the system browser) sends the user through the backend,
-which redeems the code and returns an opaque session token. The backend makes the PKCE verifier because the shared
-code has no crypto. The login screen has a password form beside the provider button. Roles are edited in the users
-screen.
+`auth/ProviderSignIn` (web redirect, desktop loopback with the system browser) signs in through the backend, which
+returns an opaque session token. There is a password form, a users screen with role editing, and dashboards are shared
+with people picked from the user list.
 
 ## Target
 
-Authorization Code with PKCE as a public client, straight against Authentik. The UI holds the access token and sends
-it as `Authorization: Bearer`. No client secret, no password form, no role editing.
+Authorization Code with PKCE as a public client, straight against Authentik. The access token goes out as
+`Authorization: Bearer`. The backend keeps no users, so the app has no password form and no user management, and
+dashboards are shared with Authentik groups.
 
 ## Steps
 
-1. PKCE in `commonMain`: a code verifier from secure random bytes and a SHA-256 challenge. Use
-   `cryptography-kotlin` (all targets) behind one small `Pkce` object. Test with the RFC 7636 vector.
-2. `ProviderSignIn`: build the authorize URL from `GET /auth/config` (issuer, client ID, scopes), keep `state` and
-   verifier in memory, exchange the code at the token endpoint with the Ktor client. Web redirect URI is the page
-   origin, desktop keeps the loopback receiver and its tests.
-3. `Session` stores the access token and its expiry in memory. Web does not persist it. Desktop may keep it in
-   `LocalStore`. No refresh token: on 401 or expiry the app repeats the authorize redirect, and Authentik's SSO
-   session makes that one click or none.
-4. `PlatformApi` sends the bearer token and turns 401 into "sign in again", 403 into a "no access, ask an admin to add
-   you to a statistics group" state. Both screens exist as states in `UserStatesTest`.
-5. `LoginScreen`: one "Sign in with Authentik" button, the provider name from config. Remove the password form,
-   password change on the Account screen and local-user creation.
-6. Users screen: read-only list of roles from the token groups. Remove role editing and the user delete. Managing
-   people is done in Authentik, say so on the screen with a link.
-7. Sign out: clear the session and call Authentik's `end_session_endpoint` (web redirect, desktop opens the browser).
-8. Roles in the UI come from the same groups mapping as the backend, shown but never trusted: the backend decides.
+1. PKCE in `commonMain`: verifier from secure random bytes, SHA-256 challenge, `cryptography-kotlin` behind one small
+   `Pkce` object.
+2. `ProviderSignIn`: build the authorize URL from `GET /auth/config`, check `state`, exchange the code at the token
+   endpoint with the Ktor client. On the web the verifier and `state` must survive the redirect, so they go to
+   `sessionStorage` and are deleted after the exchange.
+3. `Session` keeps the access token and its expiry in memory only, on every target. No refresh token: on expiry or 401
+   the app repeats the redirect, and the Authentik session usually makes it silent.
+4. `PlatformApi`: bearer token, 401 means sign in again, 403 without a role means a "No access, ask an admin" screen.
+5. `LoginScreen`: one "Sign in with Authentik" button. Remove the password form and the password change.
+6. Remove the users screen. Account shows name, e-mail, role and teams from `GET /me`; admins get a link to Authentik.
+7. Sharing: `Shares` holds group names. The editor shows the caller's teams plus the groups already on the dashboard,
+   without the `statistics-team-` prefix. Visibility `users` becomes `groups`. No teams: say that an admin adds them
+   in Authentik.
+8. The Edit button follows `canEdit` of the dashboard instead of the role alone.
+9. Sign out: clear the session and open Authentik's `end_session_endpoint`.
 
 ## Tests
 
-- Unit: Pkce vector, authorize URL builder, callback parser (exists), token response parser.
-- State tests: signed out, signed in, expired, no-group 403.
-- Manual: quickstart on web and desktop against a live Authentik.
+- Unit: PKCE vector from RFC 7636, authorize URL, callback parser (exists), token response.
+- State: signed out, signed in, expired, no role, sharing with and without teams, `canEdit` false.
+- Manual: web and desktop against the live Authentik.
 
-## Order and risks
+## Risks
 
-- Ship the UI after the backend runs with `AUTH_MODE=both`, then switch the backend to `oidc`.
-- Web token in memory means a reload signs in again silently through the redirect. Fine on a LAN.
-- Desktop loopback port is random: it must match the redirect regex in Authentik.
+- The web app works only at `https://statistics.<domain>/`. Browsers block Web Crypto on plain HTTP, so sign-in cannot
+  work at `http://statistics.home.arpa/`. That host stays for device ingestion.
+- Release together with the backend: there is no transition mode.
+- A page reload loses the token and goes through the redirect again.
+- The desktop loopback port is random and must match the redirect regex in Authentik.
