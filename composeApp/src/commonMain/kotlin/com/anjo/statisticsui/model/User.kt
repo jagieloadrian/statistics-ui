@@ -1,11 +1,12 @@
 package com.anjo.statisticsui.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 const val ADMIN = "admin"
 const val EDITOR = "editor"
 const val VIEWER = "viewer"
-val ROLES = listOf(VIEWER, EDITOR, ADMIN)
+const val TEAM_PREFIX = "statistics-team-"
 
 @Serializable
 data class Prefs(
@@ -19,49 +20,16 @@ data class Prefs(
 
 @Serializable
 data class User(
-    val id: Long,
-    val email: String,
-    val name: String = "",
+    val sub: String,
+    val email: String? = null,
+    val name: String = sub,
     val role: String,
+    val teams: List<String> = emptyList(),
     val prefs: Prefs = Prefs(),
-    val hasPassword: Boolean = true,
-)
-
-@Serializable
-data class LoginRequest(
-    val email: String,
-    val password: String,
-)
-
-@Serializable
-data class LoginResponse(
-    val token: String,
-    val user: User,
-)
-
-@Serializable
-data class PasswordChange(
-    val current: String,
-    val new: String,
-)
-
-@Serializable
-data class NewUser(
-    val email: String,
-    val name: String = "",
-    val role: String,
-    val password: String,
-)
-
-@Serializable
-data class UserUpdate(
-    val name: String? = null,
-    val role: String? = null,
 )
 
 @Serializable
 data class AuthConfig(
-    val local: Boolean = true,
     val oidc: OidcInfo? = null,
     val pubsub: PubSubInfo? = null,
 )
@@ -74,24 +42,23 @@ data class PubSubInfo(
 
 @Serializable
 data class OidcInfo(
-    val name: String,
+    val issuer: String,
+    val clientId: String,
+    val scope: String,
 )
 
 @Serializable
-data class OidcStartRequest(
-    val redirectUri: String,
+data class OidcProvider(
+    val issuer: String,
+    @SerialName("authorization_endpoint") val authorizationEndpoint: String,
+    @SerialName("token_endpoint") val tokenEndpoint: String,
+    @SerialName("end_session_endpoint") val endSessionEndpoint: String? = null,
 )
 
 @Serializable
-data class OidcStart(
-    val authorizationUrl: String,
-    val state: String,
-    val codeVerifier: String,
+data class TokenAnswer(
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("id_token") val idToken: String? = null,
 )
 
-@Serializable
-data class OidcLoginRequest(
-    val code: String,
-    val codeVerifier: String,
-    val redirectUri: String,
-)
+fun teamName(group: String) = group.removePrefix(TEAM_PREFIX)

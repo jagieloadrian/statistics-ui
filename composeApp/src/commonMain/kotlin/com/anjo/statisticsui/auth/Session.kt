@@ -11,7 +11,9 @@ import org.koin.core.annotation.Singleton
 
 @Singleton
 class Session {
-    var token by mutableStateOf(loadSetting(TOKEN))
+    var token by mutableStateOf<String?>(null)
+        private set
+    var idToken: String? = null
         private set
     var user by mutableStateOf<User?>(null)
 
@@ -22,19 +24,18 @@ class Session {
 
     fun signIn(
         token: String,
-        user: User,
+        user: User? = null,
+        idToken: String? = null,
     ) {
-        saveSetting(TOKEN, token)
         this.token = token
+        this.idToken = idToken
         this.user = user
     }
 
     fun signOut() {
-        saveSetting(TOKEN, null)
         token = null
+        idToken = null
         user = null
         draftPrefs = null
     }
 }
-
-private const val TOKEN = "token"

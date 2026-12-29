@@ -9,7 +9,6 @@ import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
-import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.settle
@@ -141,14 +140,13 @@ class DashboardStatesTest :
             state.dashboard?.variables?.size shouldBe 1
         }
 
-        test("editorLoadsDatasetsUsersAndShares") {
+        test("editorLoadsDatasetsTeamsAndShares") {
             // given
             val backend = FakeBackend()
             backend.reply("datasets", listOf(DefinitionSummary("weather")))
-            backend.reply("users", listOf(User(7, "ann@example.com", role = "viewer")))
-            backend.json("dashboards/d1/shares", """{"userIds":[7]}""")
+            backend.json("dashboards/d1/shares", """{"groups":["statistics-team-old"]}""")
             backend.reply("datasets/weather", Dataset(id = "weather"))
-            val state = DashboardEditorState(dashboard, backend.api, stateScope())
+            val state = DashboardEditorState(dashboard, listOf("statistics-team-family"), backend.api, stateScope())
 
             // when
             state.load()
@@ -156,8 +154,8 @@ class DashboardStatesTest :
 
             // then
             state.datasetIds shouldBe listOf("weather")
-            state.users.map { it.id } shouldBe listOf(7L)
-            state.shared shouldBe setOf(7L)
+            state.teams shouldBe setOf("statistics-team-family", "statistics-team-old")
+            state.shared shouldBe setOf("statistics-team-old")
             state.datasets.keys shouldBe setOf("weather")
             state.error shouldBe "No reply for datasets/gone"
             state.referencedDatasets shouldBe setOf("weather")
@@ -165,7 +163,13 @@ class DashboardStatesTest :
 
         test("editorEditsWidgets") {
             // given
-            val state = DashboardEditorState(dashboard.copy(widgets = listOf(temp)), FakeBackend().api, stateScope())
+            val state =
+                DashboardEditorState(
+                    dashboard.copy(widgets = listOf(temp)),
+                    listOf("statistics-team-family"),
+                    FakeBackend().api,
+                    stateScope(),
+                )
 
             // when
             state.addWidget()
@@ -197,7 +201,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.ok("dashboards/d1/shares", HttpMethod.Put)
             val scope = stateScope()
-            val state = DashboardEditorState(dashboard.copy(refreshSeconds = 1), backend.api, scope)
+            val state = DashboardEditorState(dashboard.copy(refreshSeconds = 1), listOf("statistics-team-family"), backend.api, scope)
             val saved = mutableListOf<Dashboard>()
 
             // when
@@ -209,22 +213,22 @@ class DashboardStatesTest :
             saved.shouldBeEmpty()
 
             // when
-            state.dashboard = state.dashboard.copy(refreshSeconds = 30, visibility = "users")
-            state.toggleShare(3)
-            state.toggleShare(4)
-            state.toggleShare(3)
+            state.dashboard = state.dashboard.copy(refreshSeconds = 30, visibility = "groups")
+            state.toggleShare("statistics-team-3")
+            state.toggleShare("statistics-team-4")
+            state.toggleShare("statistics-team-3")
             state.save { saved += it }
             scope.settle()
 
             // then
             saved.single().refreshSeconds shouldBe 30
-            backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldBe """{"userIds":[4]}"""
+            backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldBe """{"groups":["statistics-team-4"]}"""
         }
 
         test("editorShowsSaveErrors") {
             // given
             val scope = stateScope()
-            val state = DashboardEditorState(dashboard, FakeBackend().api, scope)
+            val state = DashboardEditorState(dashboard, listOf("statistics-team-family"), FakeBackend().api, scope)
 
             // when
             state.save { error("Dashboard changed meanwhile") }

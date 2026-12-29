@@ -26,10 +26,8 @@ import com.anjo.statisticsui.model.Rejection
 import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.SourceStatus
-import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.ui.admin.DatasetsScreen
 import com.anjo.statisticsui.ui.admin.SourcesScreen
-import com.anjo.statisticsui.ui.admin.UsersScreen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -360,48 +358,6 @@ class AdminScreensTest :
 
                 // then
                 awaitText("New dataset")
-            }
-        }
-
-        test("usersAreInvitedPromotedAndDeleted") {
-            uiTest {
-                // given
-                val backend = FakeBackend()
-                val bob = User(2, "bob@example.com", "Bob", "viewer")
-                backend.reply("users", listOf(bob))
-                backend.reply("users", User(3, "cy@example.com", role = "editor"), HttpMethod.Post)
-                backend.ok("users/2", HttpMethod.Put)
-                show(backend) { UsersScreen(rememberNavController()) }
-                awaitText("bob@example.com")
-
-                // when
-                click("Create user")
-
-                // then
-                awaitText("Required")
-
-                // when
-                type("Email", "cy@example.com")
-                type("Name (optional)", "Cy")
-                type("Initial password", "long-enough")
-                pick("Role", "editor")
-                click("Create user")
-
-                // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Post, "users").isNotEmpty() }
-                backend.sent(HttpMethod.Post, "users").single().body shouldContain "\"role\":\"editor\""
-
-                // when
-                pick("Role", "admin", index = 1)
-
-                // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "users/2").isNotEmpty() }
-
-                // when
-                click("Delete")
-
-                // then
-                awaitText("Deleted bob@example.com")
             }
         }
     })

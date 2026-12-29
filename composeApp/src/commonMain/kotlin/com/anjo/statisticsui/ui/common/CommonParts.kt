@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -38,10 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -133,12 +129,10 @@ fun Field(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     singleLine: Boolean = true,
-    password: Boolean = false,
-    keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
+    keyboardType: KeyboardType = KeyboardType.Text,
     help: String? = null,
     error: String? = null,
     onBlur: () -> Unit = {},
-    onDone: (() -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -150,13 +144,7 @@ fun Field(
         singleLine = singleLine,
         isError = error != null,
         supportingText = (error ?: help)?.let { { Text(it) } },
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = keyboardType,
-                imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default,
-            ),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier =
             modifier.onFocusChanged {
                 if (focused && !it.isFocused) onBlur()

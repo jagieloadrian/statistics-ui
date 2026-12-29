@@ -1,8 +1,6 @@
 package com.anjo.statisticsui
 
 import androidx.compose.ui.graphics.Color
-import com.anjo.statisticsui.model.OidcLoginRequest
-import com.anjo.statisticsui.model.OidcStart
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
@@ -89,15 +87,11 @@ class WidgetLogicTest :
             // given
             val status = SourceStatus("erroring", rejections = listOf(Rejection("2026-10-27T12:00:00Z", "bad json", "{")))
             val query = Query("weather", measures = listOf(QueryMeasure("temp", "at_max", "hum", "peak")))
-            val start = OidcStart("https://idp/auth", "s1", "v1")
-            val login = OidcLoginRequest("c1", "v1", "http://127.0.0.1/callback")
             val options = WidgetOptions(thresholds = listOf(Threshold(1.0, "#FFFFFF")))
 
             // when and then
             platformJson.decodeFromString<SourceStatus>(platformJson.encodeToString(status)) shouldBe status
             platformJson.decodeFromString<Query>(platformJson.encodeToString(query)) shouldBe query
-            platformJson.decodeFromString<OidcStart>(platformJson.encodeToString(start)) shouldBe start
-            platformJson.decodeFromString<OidcLoginRequest>(platformJson.encodeToString(login)) shouldBe login
             platformJson.decodeFromString<WidgetOptions>(platformJson.encodeToString(options)) shouldBe options
         }
     })

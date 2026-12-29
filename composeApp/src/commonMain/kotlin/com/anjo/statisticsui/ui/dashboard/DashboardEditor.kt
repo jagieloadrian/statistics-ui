@@ -36,6 +36,7 @@ import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.model.teamName
 import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
@@ -56,7 +57,7 @@ private val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1
 private val AGGS = listOf("", "avg", "min", "max", "sum", "count", "first", "last", "at_max", "at_min")
 private val VARIABLE_TYPES = listOf("dimension", "timeRange", "bucket")
 private val SIZES = (1..12).map { it.toString() }
-private val VISIBILITIES = listOf("private", "users", "all")
+private val VISIBILITIES = listOf("private", GROUPS_VISIBILITY, "all")
 
 @Composable
 fun DashboardEditor(
@@ -122,14 +123,18 @@ private fun DashboardSettings(state: DashboardEditorState) {
         }
         Picker("Visible to", dashboard.visibility, VISIBILITIES) { state.dashboard = dashboard.copy(visibility = it) }
     }
-    if (dashboard.visibility == "users") {
+    if (dashboard.visibility == GROUPS_VISIBILITY) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Text("Shared with", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
-            state.users.forEach { user ->
+            Text(
+                if (state.teams.isEmpty()) "You have no teams. An admin adds them in Authentik." else "Shared with",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            state.teams.forEach { team ->
                 FilterChip(
-                    selected = user.id in state.shared,
-                    onClick = { state.toggleShare(user.id) },
-                    label = { Text(user.name.ifBlank { user.email }) },
+                    selected = team in state.shared,
+                    onClick = { state.toggleShare(team) },
+                    label = { Text(teamName(team)) },
                 )
             }
         }

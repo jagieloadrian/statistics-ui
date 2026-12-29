@@ -1,6 +1,6 @@
 # Plan: sign-in with Authentik in Statistics-UI
 
-Status: plan, nothing built. Depends on StatisticsService `docs/authentik-plan.md`, which holds the decisions, groups
+Status: built, not released. Depends on StatisticsService `docs/authentik-plan.md`, which holds the decisions, groups
 and API. Standard: `general/04-backend` (Identity and roles), `kotlin/06-compose-multiplatform`.
 
 ## Where we are
@@ -17,13 +17,13 @@ dashboards are shared with Authentik groups.
 
 ## Steps
 
-1. PKCE in `commonMain`: verifier from secure random bytes, SHA-256 challenge, `cryptography-kotlin` behind one small
-   `Pkce` object.
+1. PKCE in `commonMain`: verifier from secure random bytes, SHA-256 challenge, both from `ktor-utils`, so
+   no crypto library is needed.
 2. `ProviderSignIn`: build the authorize URL from `GET /auth/config`, check `state`, exchange the code at the token
    endpoint with the Ktor client. On the web the verifier and `state` must survive the redirect, so they go to
    `sessionStorage` and are deleted after the exchange.
 3. `Session` keeps the access token and its expiry in memory only, on every target. No refresh token: on expiry or 401
-   the app repeats the redirect, and the Authentik session usually makes it silent.
+   the app shows the sign-in button, and the Authentik session usually makes the redirect silent.
 4. `PlatformApi`: bearer token, 401 means sign in again, 403 without a role means a "No access, ask an admin" screen.
 5. `LoginScreen`: one "Sign in with Authentik" button. Remove the password form and the password change.
 6. Remove the users screen. Account shows name, e-mail, role and teams from `GET /me`; admins get a link to Authentik.
@@ -42,7 +42,7 @@ dashboards are shared with Authentik groups.
 
 ## Risks
 
-- The web app works only at `https://statistics.<domain>/`. Browsers block Web Crypto on plain HTTP, so sign-in cannot
+- The web app works only at `https://statistics.<domain>/`. Authentik knows no other web address, so sign-in cannot
   work at `http://statistics.home.arpa/`. That host stays for device ingestion.
 - Release together with the backend: there is no transition mode.
 - A page reload loses the token and goes through the redirect again.

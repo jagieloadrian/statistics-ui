@@ -90,13 +90,6 @@ kotlin {
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
-    val prefsRoot =
-        layout.buildDirectory
-            .dir("test-prefs")
-            .get()
-            .asFile
-    systemProperty("java.util.prefs.userRoot", prefsRoot.path)
-    doFirst { prefsRoot.deleteRecursively() }
 }
 
 kover {

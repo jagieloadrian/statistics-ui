@@ -69,14 +69,12 @@ import com.composables.icons.materialsymbols.rounded.Bookmark_add
 import com.composables.icons.materialsymbols.rounded.Bookmark_added
 import com.composables.icons.materialsymbols.rounded.Dashboard
 import com.composables.icons.materialsymbols.rounded.Database
-import com.composables.icons.materialsymbols.rounded.Group
 import com.composables.icons.materialsymbols.rounded.Sensors
 
 private val ADMIN_TILES =
     listOf(
         DataTypeTile("sources", "Sources", MaterialSymbols.Rounded.Sensors, Screen.Sources.route),
         DataTypeTile("datasets", "Datasets", MaterialSymbols.Rounded.Database, Screen.Datasets.route),
-        DataTypeTile("users", "Users", MaterialSymbols.Rounded.Group, Screen.Users.route),
     )
 
 private val FULL_LINE: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }

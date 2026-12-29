@@ -28,6 +28,7 @@ import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -37,7 +38,14 @@ import kotlinx.serialization.json.JsonPrimitive
 class DashboardScreenTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", name = "Ann", role = EDITOR)
+        val ann =
+            User(
+                sub = "ann",
+                email = "ann@example.com",
+                name = "Ann",
+                role = EDITOR,
+                teams = listOf("statistics-team-family", "statistics-team-work"),
+            )
         val query = Query("weather", filter = mapOf("city" to listOf("\$city")), bucket = "\$bucket")
         val thresholds = listOf(Threshold(0.0, "#00FF00"), Threshold(21.0, "#FF0000"))
         val dashboard =
@@ -81,7 +89,7 @@ class DashboardScreenTest :
 
         fun FakeBackend.weather() {
             session.signIn("t1", ann)
-            reply("dashboards/d1", dashboard)
+            reply("dashboards/d1", dashboard.copy(canEdit = true))
             reply("datasets/weather/dimensions/city/values", listOf(krakow))
             reply("query", result, HttpMethod.Post)
         }
@@ -175,6 +183,22 @@ class DashboardScreenTest :
             }
         }
 
+        test("readOnlyDashboardHasNoEditButton") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                backend.reply("dashboards/d1", dashboard)
+
+                // when
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Temp in Krakow")
+
+                // then
+                onAllNodes(hasText("Edit dashboard")).fetchSemanticsNodes().size shouldBe 0
+            }
+        }
+
         test("missingDashboardShowsTheError") {
             uiTest {
                 // given
@@ -196,8 +220,7 @@ class DashboardScreenTest :
                 val backend = FakeBackend()
                 backend.weather()
                 backend.reply("datasets", listOf(DefinitionSummary("weather")))
-                backend.reply("users", listOf(ann, User(2, "bob@example.com", role = "viewer")))
-                backend.json("dashboards/d1/shares", """{"userIds":[]}""")
+                backend.json("dashboards/d1/shares", """{"groups":[]}""")
                 backend.reply(
                     "datasets/weather",
                     Dataset(
@@ -226,8 +249,8 @@ class DashboardScreenTest :
 
                 // when
                 type("Refresh every (seconds)", "30")
-                pick("Visible to", "users")
-                click("bob@example.com")
+                pick("Visible to", "groups")
+                click("family")
                 click("Add variable")
                 type("Name", "site", index = 3)
                 pick("Type", "bucket", index = 3)
@@ -258,7 +281,7 @@ class DashboardScreenTest :
 
                 // then
                 waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "dashboards/d1").isNotEmpty() }
-                backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldContain "[2]"
+                backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldContain "[\"statistics-team-family\"]"
                 val saved = backend.sent(HttpMethod.Put, "dashboards/d1").single().body
                 saved shouldContain "\"title\":\"Weather now\""
                 saved shouldContain "\"refreshSeconds\":30"

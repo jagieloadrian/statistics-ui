@@ -4,7 +4,6 @@ import com.anjo.statisticsui.model.CHANNEL_TYPES
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.PUBSUB_CHANNEL
-import com.anjo.statisticsui.model.ROLES
 import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.platformJson
@@ -12,24 +11,12 @@ import kotlinx.serialization.SerializationException
 
 typealias FieldErrors = Map<String, String>
 
-const val MIN_PASSWORD_LENGTH = 10
 private const val MIN_REFRESH_SECONDS = 5
 
 private const val REQUIRED = "Required"
 private const val RESERVED_NAME = "ts"
 private val ID = Regex("^[A-Za-z_][A-Za-z0-9_-]{0,62}$")
 private val NAME = Regex("^[A-Za-z_][A-Za-z0-9_]{0,62}$")
-private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+$")
-
-fun emailError(email: String): String? =
-    when {
-        email.isBlank() -> REQUIRED
-        !EMAIL.matches(email.trim()) -> "Not an email address"
-        else -> null
-    }
-
-private fun newPasswordError(password: String): String? =
-    if (password.length < MIN_PASSWORD_LENGTH) "At least $MIN_PASSWORD_LENGTH characters" else null
 
 fun idError(
     id: String,
@@ -53,37 +40,6 @@ fun jsonError(text: String): String? {
 }
 
 fun positiveWholeNumber(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }
-
-fun loginErrors(
-    email: String,
-    password: String,
-): FieldErrors =
-    errorsOf(
-        "email" to emailError(email),
-        "password" to REQUIRED.takeIf { password.isEmpty() },
-    )
-
-fun passwordChangeErrors(
-    current: String,
-    new: String,
-    repeated: String,
-): FieldErrors =
-    errorsOf(
-        "current" to REQUIRED.takeIf { current.isEmpty() },
-        "new" to newPasswordError(new),
-        "repeated" to "Passwords differ".takeIf { repeated != new },
-    )
-
-fun newUserErrors(
-    email: String,
-    role: String,
-    password: String,
-): FieldErrors =
-    errorsOf(
-        "email" to emailError(email),
-        "role" to "One of ${ROLES.joinToString()}".takeIf { role !in ROLES },
-        "password" to newPasswordError(password),
-    )
 
 fun newDashboardErrors(
     id: String,

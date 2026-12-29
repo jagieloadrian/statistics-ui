@@ -5,6 +5,9 @@ import androidx.compose.material3.SnackbarHostState
 import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.platformConfig
 import com.anjo.statisticsui.auth.Session
+import com.anjo.statisticsui.auth.SignIn
+import com.anjo.statisticsui.model.AuthConfig
+import com.anjo.statisticsui.model.OidcInfo
 import com.anjo.statisticsui.model.platformJson
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -32,6 +35,10 @@ class Sent(
     val authorization: String?,
 )
 
+private const val ISSUER = "https://auth.example.com/application/o/statistics/"
+internal const val DISCOVERY = "/application/o/statistics/.well-known/openid-configuration"
+internal const val TOKEN_ENDPOINT = "/application/o/token/"
+
 internal class FakeBackend {
     private class Reply(
         val status: HttpStatusCode,
@@ -42,27 +49,26 @@ internal class FakeBackend {
     private val calls = MutableStateFlow(emptyList<Sent>())
     var offline = false
     val session = Session()
-    val api =
-        PlatformApi(
-            HttpClient(
-                MockEngine { request ->
-                    val path = request.url.encodedPath.substringAfter("/api/v2/")
-                    val call =
-                        Sent(
-                            request.method,
-                            path,
-                            request.body.toByteArray().decodeToString(),
-                            request.url.parameters,
-                            request.headers[HttpHeaders.Authorization],
-                        )
-                    calls.update { it + call }
-                    check(!offline) { "offline" }
-                    val reply = replies["${request.method.value} $path"] ?: Reply(HttpStatusCode.NotFound, errorJson("No reply for $path"))
-                    respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, "application/json"))
-                },
-            ) { platformConfig() },
-            session,
-        )
+    private val client =
+        HttpClient(
+            MockEngine { request ->
+                val path = request.url.encodedPath.substringAfter("/api/v3/")
+                val call =
+                    Sent(
+                        request.method,
+                        path,
+                        request.body.toByteArray().decodeToString(),
+                        request.url.parameters,
+                        request.headers[HttpHeaders.Authorization],
+                    )
+                calls.update { it + call }
+                check(!offline) { "offline" }
+                val reply = replies["${request.method.value} $path"] ?: Reply(HttpStatusCode.NotFound, errorJson("No reply for $path"))
+                respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+        ) { platformConfig() }
+    val api = PlatformApi(client, session)
+    val signIn = SignIn(client, api, session)
 
     fun json(
         path: String,
@@ -90,6 +96,17 @@ internal class FakeBackend {
         message: String,
         method: HttpMethod = HttpMethod.Get,
     ) = json(path, errorJson(message), method, status)
+
+    fun provider() {
+        reply("auth/config", AuthConfig(OidcInfo(ISSUER, "statistics", "openid email profile")))
+        json(
+            DISCOVERY,
+            """{"issuer":"$ISSUER","authorization_endpoint":"https://auth.example.com/application/o/authorize/",""" +
+                """"token_endpoint":"https://auth.example.com/application/o/token/",""" +
+                """"end_session_endpoint":"${ISSUER}end-session/"}""",
+        )
+        json(TOKEN_ENDPOINT, """{"access_token":"a1","id_token":"i1","token_type":"Bearer"}""", HttpMethod.Post)
+    }
 
     fun sent(): List<Sent> = calls.value
 

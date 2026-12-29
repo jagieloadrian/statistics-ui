@@ -3,37 +3,53 @@ package com.anjo.statisticsui.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
+import com.anjo.statisticsui.DISCOVERY
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.model.AuthConfig
-import com.anjo.statisticsui.model.LoginResponse
-import com.anjo.statisticsui.model.OidcInfo
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.ui.login.LoginScreen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 
 @OptIn(ExperimentalTestApi::class)
 class LoginScreenTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", role = "admin")
+        val ann = User(sub = "ann", role = "admin")
 
-        test("signsInWithEmailAndPassword") {
+        test("providerErrorIsShownNextToTheButton") {
             uiTest {
                 // given
                 val backend = FakeBackend()
-                backend.reply("auth/config", AuthConfig())
-                backend.reply("auth/login", LoginResponse("t1", ann), HttpMethod.Post)
-                var signedIn: User? = null
-                show(backend) { LoginScreen(onSignedIn = { signedIn = it }) }
+                backend.provider()
+                backend.fail(DISCOVERY, HttpStatusCode.ServiceUnavailable, "Down")
+                show(backend) { LoginScreen(onSignedIn = {}) }
 
                 // when
-                type("Email", "ann@example.com")
-                type("Password", "secret")
-                click("Sign in")
+                awaitText("Sign in with Authentik")
+                click("Sign in with Authentik")
+
+                // then
+                awaitText("The sign-in provider answered 503 Service Unavailable, try again")
+                onAllNodes(hasSetTextAction()).assertCountEquals(0)
+            }
+        }
+
+        test("unreachableServerCanBeRetried") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.offline = true
+                var signedIn: User? = null
+                show(backend) { LoginScreen(onSignedIn = { signedIn = it }) }
+                awaitText("Try again")
+
+                // when
+                backend.offline = false
+                backend.reply("auth/config", AuthConfig())
+                backend.reply("me", ann)
+                click("Try again")
                 waitUntil(timeoutMillis = 5_000) { signedIn != null }
 
                 // then
@@ -41,51 +57,19 @@ class LoginScreenTest :
             }
         }
 
-        test("showsFieldErrorsAndServerErrors") {
+        test("accountWithoutARoleSeesNoAccess") {
             uiTest {
                 // given
                 val backend = FakeBackend()
                 backend.reply("auth/config", AuthConfig())
-                backend.fail("auth/login", HttpStatusCode.Unauthorized, "Wrong email or password", HttpMethod.Post)
+                backend.fail("me", HttpStatusCode.Forbidden, "Your account has no Statistics role")
+
+                // when
                 show(backend) { LoginScreen(onSignedIn = {}) }
 
-                // when
-                click("Sign in")
-
                 // then
-                onAllNodes(hasText("Required", substring = true)).assertCountEquals(2)
-
-                // when
-                type("Email", "ann")
-                type("Password", "wrong")
-
-                // then
-                awaitText("Not an email address")
-
-                // when
-                type("Email", "ann@example.com")
-                click("Sign in")
-
-                // then
-                awaitText("Wrong email or password")
-            }
-        }
-
-        test("providerOnlySignInHidesThePasswordForm") {
-            uiTest {
-                // given
-                val backend = FakeBackend()
-                backend.reply("auth/config", AuthConfig(local = false, oidc = OidcInfo("Keycloak")))
-                backend.fail("auth/oidc/start", HttpStatusCode.ServiceUnavailable, "Provider unavailable", HttpMethod.Post)
-                show(backend) { LoginScreen(onSignedIn = {}) }
-
-                // when
-                awaitText("Sign in with Keycloak")
-                click("Sign in with Keycloak")
-
-                // then
-                awaitText("Provider unavailable")
-                onAllNodes(hasSetTextAction()).assertCountEquals(0)
+                awaitText("No access")
+                awaitText("Ask an admin to add you to a Statistics group in Authentik.")
             }
         }
     })

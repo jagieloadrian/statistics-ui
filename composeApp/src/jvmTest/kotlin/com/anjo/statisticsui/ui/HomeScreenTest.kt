@@ -25,7 +25,7 @@ import io.ktor.http.HttpStatusCode
 class HomeScreenTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", role = "admin", prefs = Prefs(favourites = listOf("b")))
+        val ann = User(sub = "ann", email = "ann@example.com", role = "admin", prefs = Prefs(favourites = listOf("b")))
         val dashboards = listOf(DefinitionSummary("a", "Alpha"), DefinitionSummary("b", "Beta"))
 
         test("adminTogglesFavouritesAndSeesAdministration") {
@@ -49,7 +49,6 @@ class HomeScreenTest :
                 }
                 awaitText("Administration")
                 awaitText("Sources")
-                awaitText("Users")
             }
         }
 
@@ -88,7 +87,7 @@ class HomeScreenTest :
                 // given
                 val backend = FakeBackend()
                 val editor = ann.copy(role = EDITOR)
-                backend.session.signIn("t1", editor)
+                backend.reply("auth/config", AuthConfig())
                 backend.reply("me", editor)
                 backend.reply("dashboards", dashboards)
                 backend.ok("dashboards/energy", HttpMethod.Put)

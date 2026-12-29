@@ -1,5 +1,7 @@
 package com.anjo.statisticsui.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,6 +43,7 @@ data class Variable(
     val options: List<String> = emptyList(),
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Dashboard(
     val version: Int = 1,
@@ -52,9 +55,10 @@ data class Dashboard(
     val defaultRange: RelativeRange? = null,
     val variables: List<Variable> = emptyList(),
     val widgets: List<Widget> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val canEdit: Boolean = false,
 )
 
 @Serializable
 data class Shares(
-    val userIds: List<Long>,
+    val groups: List<String>,
 )
