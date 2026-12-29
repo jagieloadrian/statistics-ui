@@ -31,7 +31,8 @@ dashboards are shared with Authentik groups.
    without the `statistics-team-` prefix. Visibility `users` becomes `groups`. No teams: say that an admin adds them
    in Authentik.
 8. The Edit button follows `canEdit` of the dashboard instead of the role alone.
-9. Sign out: clear the session and open Authentik's `end_session_endpoint`.
+9. Sign out: open Authentik's `end_session_endpoint` with `id_token_hint` and clear the session. Authentik returns to
+   the app only with that hint, so `Session` keeps the ID token next to the access token.
 
 ## Tests
 
