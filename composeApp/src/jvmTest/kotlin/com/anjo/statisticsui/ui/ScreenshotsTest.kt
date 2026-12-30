@@ -154,10 +154,22 @@ class ScreenshotsTest :
             val backend = FakeBackend()
             backend.reply("auth/config", AuthConfig())
             backend.reply("me", ann.copy(role = ADMIN))
-            backend.reply("dashboards", listOf("Epidemic runs", "Home Assistant", "Temperature").map { DefinitionSummary(it, it) })
+            val names = listOf("Epidemic runs", "Home Assistant", "Temperature")
+            backend.reply("dashboards", names.map { DefinitionSummary(it.lowercase().replace(' ', '-'), it) })
+            backend.reply("dashboards/temperature", charts)
+            backend.reply("dashboards/home-assistant", charts.copy(widgets = charts.widgets.drop(1)))
+            backend.reply("datasets/climate", Dataset(id = "climate", measures = listOf(Measure("temperature", unit = "°C"))))
+            backend.reply("query", climate, HttpMethod.Post)
+            backend.reply("sources", listOf("pico", "ha", "lab").map { DefinitionSummary(it) })
+            listOf("pico" to "receiving", "ha" to "receiving", "lab" to "silent").forEach { (id, state) ->
+                backend.reply("sources/$id/status", SourceStatus(state))
+            }
 
             // when and then
-            shoot("shell", backend, { NavGraph(rememberNavController()) }) { awaitText("Home Assistant") }
+            shoot("shell", backend, { NavGraph(rememberNavController()) }) {
+                awaitText("Receiving: 2")
+                awaitText("44.75 °C")
+            }
         }
 
         test("login") {

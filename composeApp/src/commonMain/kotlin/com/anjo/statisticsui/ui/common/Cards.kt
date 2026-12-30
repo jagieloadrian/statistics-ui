@@ -15,16 +15,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import com.anjo.statisticsui.ui.theme.SPACE_12
 import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_8
+import com.anjo.statisticsui.ui.theme.success
+import com.anjo.statisticsui.ui.theme.warning
 
 private val BADGE_SIZE = 40.dp
 
@@ -70,3 +74,26 @@ fun IconBadge(icon: ImageVector) {
 @Composable
 fun Skeleton(modifier: Modifier) =
     Box(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+
+@Composable
+fun StateChip(
+    state: String,
+    count: Int? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val color =
+        when (state) {
+            "receiving" -> colors.success
+            "silent" -> colors.warning
+            "erroring" -> colors.error
+            else -> colors.onSurfaceVariant
+        }
+    Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHighest) {
+        Text(
+            optionName(state) + count?.let { ": $it" }.orEmpty(),
+            color = color,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = SPACE_8, vertical = 2.dp),
+        )
+    }
+}

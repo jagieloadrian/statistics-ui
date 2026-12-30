@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.English
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.DefinitionSummary
@@ -109,6 +110,20 @@ class HomeScreenTest :
                 // then
                 awaitText("No widgets yet. Use Edit dashboard to add one.")
                 backend.sent(HttpMethod.Put, "dashboards/energy").single().body shouldContain "\"title\":\"Energy use\""
+            }
+        }
+
+        test("aFailedPreviewSaysSoAndLeavesTheCardUsable") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.session.signIn("t1", ann)
+                backend.reply("dashboards", dashboards.take(1))
+                show(backend) { HomeScreen(rememberNavController()) }
+
+                // then
+                awaitText(English.widgetError)
+                awaitText("Alpha")
             }
         }
 

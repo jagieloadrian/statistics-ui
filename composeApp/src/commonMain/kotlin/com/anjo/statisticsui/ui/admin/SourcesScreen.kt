@@ -57,6 +57,7 @@ import com.anjo.statisticsui.ui.common.ListEditor
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.SectionTitle
+import com.anjo.statisticsui.ui.common.StateChip
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.displayZone
@@ -354,26 +355,6 @@ private fun BundleDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
     )
-}
-
-@Composable
-private fun StateChip(state: String) {
-    val colors = MaterialTheme.colorScheme
-    val color =
-        when (state) {
-            "receiving" -> colors.success
-            "silent" -> colors.warning
-            "erroring" -> colors.error
-            else -> colors.onSurfaceVariant
-        }
-    Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHighest) {
-        Text(
-            optionName(state),
-            color = color,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = SPACE_8, vertical = 2.dp),
-        )
-    }
 }
 
 private val TWO_PANES_MIN_WIDTH = 1200.dp

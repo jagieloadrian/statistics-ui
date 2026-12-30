@@ -50,7 +50,7 @@ import com.anjo.statisticsui.ui.theme.warning
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.TimeZone
 
-private val CHART_TYPES = setOf("line", "area", "bar")
+internal val CHART_TYPES = setOf("line", "area", "bar")
 private val UNBUCKETED = setOf("", "raw", "none")
 private val CHAR_WIDTH = 8.dp
 private val MIN_COLUMN_WIDTH = 72.dp
