@@ -214,6 +214,32 @@ class DashboardScreenTest :
             }
         }
 
+        test("deletedWidgetComesBackWithUndo") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                backend.reply("dashboards/d1", dashboard.copy(widgets = dashboard.widgets.take(2), canEdit = true))
+                backend.json("dashboards/d1/shares", """{"groups":[]}""")
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Edit dashboard")
+                click("Edit dashboard")
+
+                // when
+                onAllNodesWithContentDescription("Delete")[0].reveal().performClick()
+
+                // then
+                awaitText("Deleted Temp in \$city")
+
+                // when
+                click("Undo")
+
+                // then
+                awaitText("Temp in \$city", substring = true)
+                onAllNodes(hasText("Deleted Temp in \$city")).fetchSemanticsNodes().size shouldBe 0
+            }
+        }
+
         test("editorChangesSettingsWidgetsAndSharing") {
             uiTest(Size(1400f, 1400f)) {
                 // given

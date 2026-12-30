@@ -9,6 +9,8 @@ sealed class Screen(
 
     data object Main : Screen("main")
 
+    data object Account : Screen("account")
+
     data object DashboardView : Screen("dashboard/{id}") {
         fun route(id: String) = "dashboard/$id"
     }

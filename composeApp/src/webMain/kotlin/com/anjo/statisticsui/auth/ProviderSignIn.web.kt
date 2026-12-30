@@ -1,6 +1,7 @@
 package com.anjo.statisticsui.auth
 
 import com.anjo.statisticsui.model.User
+import com.anjo.statisticsui.navigation.keepRequestedRoute
 import kotlinx.browser.sessionStorage
 import kotlinx.browser.window
 
@@ -11,6 +12,7 @@ private val redirectUri get() = window.location.origin + "/"
 
 actual suspend fun providerSignIn(signIn: SignIn): User? {
     val start = signIn.start(redirectUri)
+    keepRequestedRoute()
     sessionStorage.setItem(STATE, start.state)
     sessionStorage.setItem(VERIFIER, start.codeVerifier)
     window.location.href = start.authorizationUrl

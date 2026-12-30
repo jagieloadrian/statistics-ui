@@ -41,7 +41,6 @@ class UserStatesTest :
             state.loading shouldBe false
             state.sortedDashboards.map { it.id } shouldBe listOf("b", "a")
             state.canCreate shouldBe true
-            state.isAdmin shouldBe true
         }
 
         test("homeShowsLoadErrors") {

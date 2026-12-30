@@ -15,7 +15,7 @@ import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.VIEWER
 import com.anjo.statisticsui.navigation.NavGraph
-import com.anjo.statisticsui.ui.home.MainLayout
+import com.anjo.statisticsui.ui.home.HomeScreen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.string.shouldContain
 import io.ktor.http.HttpMethod
@@ -28,14 +28,14 @@ class HomeScreenTest :
         val ann = User(sub = "ann", email = "ann@example.com", role = "admin", prefs = Prefs(favourites = listOf("b")))
         val dashboards = listOf(DefinitionSummary("a", "Alpha"), DefinitionSummary("b", "Beta"))
 
-        test("adminTogglesFavouritesAndSeesAdministration") {
+        test("editorTogglesFavourites") {
             uiTest {
                 // given
                 val backend = FakeBackend()
                 backend.session.signIn("t1", ann)
                 backend.reply("dashboards", dashboards)
                 backend.reply("me/prefs", ann.copy(prefs = Prefs(favourites = listOf("b", "a"))), HttpMethod.Put)
-                show(backend) { MainLayout(rememberNavController()) }
+                show(backend) { HomeScreen(rememberNavController()) }
                 awaitText("Alpha")
 
                 // when
@@ -47,8 +47,6 @@ class HomeScreenTest :
                         ?.prefs
                         ?.favourites == listOf("b", "a")
                 }
-                awaitText("Administration")
-                awaitText("Sources")
             }
         }
 
@@ -60,7 +58,7 @@ class HomeScreenTest :
                 backend.reply("dashboards", emptyList<DefinitionSummary>())
 
                 // when
-                show(backend) { MainLayout(rememberNavController()) }
+                show(backend) { HomeScreen(rememberNavController()) }
 
                 // then
                 awaitText("No dashboards yet. Ask an editor to share one with you.")
@@ -75,7 +73,7 @@ class HomeScreenTest :
                 backend.fail("dashboards", HttpStatusCode.InternalServerError, "Database down")
 
                 // when
-                show(backend) { MainLayout(rememberNavController()) }
+                show(backend) { HomeScreen(rememberNavController()) }
 
                 // then
                 awaitText("Database down")
@@ -120,7 +118,7 @@ class HomeScreenTest :
                 val backend = FakeBackend()
                 backend.session.signIn("t1", ann.copy(role = EDITOR))
                 backend.reply("dashboards", emptyList<DefinitionSummary>())
-                show(backend) { MainLayout(rememberNavController()) }
+                show(backend) { HomeScreen(rememberNavController()) }
                 awaitText("No dashboards yet. Create the first one with New dashboard.")
 
                 // when
@@ -137,10 +135,10 @@ class HomeScreenTest :
             uiTest(Size(400f, 800f)) {
                 // given
                 val backend = FakeBackend()
-                backend.session.signIn("t1", ann)
+                backend.reply("me", ann)
                 backend.reply("dashboards", dashboards)
                 backend.reply("auth/config", AuthConfig())
-                show(backend) { MainLayout(rememberNavController()) }
+                show(backend) { NavGraph(rememberNavController()) }
                 awaitText("Beta")
 
                 // when

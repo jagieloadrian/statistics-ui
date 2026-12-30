@@ -58,7 +58,7 @@ fun DashboardScreen(
     val dashboard = state.dashboard
 
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, navController) {
+        ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, onBack = { navController.popBackStack() }) {
             if (!state.editing && dashboard?.canEdit == true) {
                 if (isCompact()) {
                     IconButton(onClick = { state.editing = true }) {

@@ -12,8 +12,11 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.model.ADMIN
+import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
+import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.Measure
@@ -24,6 +27,7 @@ import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.navigation.NavGraph
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import io.kotest.core.spec.style.FunSpec
@@ -119,6 +123,17 @@ class ScreenshotsTest :
                     .performMouseInput { moveTo(Offset(width * 0.3f, height / 2f)) }
                 awaitText("12-30 ", substring = true)
             }
+        }
+
+        test("shell") {
+            // given
+            val backend = FakeBackend()
+            backend.reply("auth/config", AuthConfig())
+            backend.reply("me", ann.copy(role = ADMIN))
+            backend.reply("dashboards", listOf("Epidemic runs", "Home Assistant", "Temperature").map { DefinitionSummary(it, it) })
+
+            // when and then
+            shoot("shell", backend, { NavGraph(rememberNavController()) }) { awaitText("Home Assistant") }
         }
 
         test("homeAssistant") {

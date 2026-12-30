@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.plain
 import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
@@ -77,12 +76,15 @@ fun screenPadding() = if (isCompact()) SMALL_MEDIUM_PADDING else LARGE_MEDIUM_PA
 @Composable
 fun ScreenHeader(
     title: String,
-    navController: NavHostController,
+    onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { navController.popBackStack() }) {
-            Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
+    val guard = LocalLeaveGuard.current
+    Row(Modifier.padding(bottom = SMALL_PADDING), verticalAlignment = Alignment.CenterVertically) {
+        onBack?.let { back ->
+            IconButton(onClick = { guard.leave(back) }) {
+                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
         ScreenTitle(title, Modifier.weight(1f))
         actions()

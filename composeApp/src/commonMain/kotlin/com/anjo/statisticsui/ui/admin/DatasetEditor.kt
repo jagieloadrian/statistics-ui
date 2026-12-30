@@ -23,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Dimension
@@ -47,14 +46,11 @@ private val MEASURE_TYPES = listOf("number", "boolean", "text")
 private val LIST_WIDTH = 260.dp
 
 @Composable
-fun DatasetsScreen(
-    navController: NavHostController,
-    state: DatasetsState = rememberDatasetsState(),
-) {
+fun DatasetsScreen(state: DatasetsState = rememberDatasetsState()) {
     LaunchedEffect(Unit) { state.reload() }
 
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader("Datasets", navController)
+        ScreenHeader("Datasets")
         ErrorText(state.error)
         AdminListDetail(
             items = state.datasets,

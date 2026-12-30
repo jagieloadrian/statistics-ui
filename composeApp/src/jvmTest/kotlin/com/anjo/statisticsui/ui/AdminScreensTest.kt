@@ -77,7 +77,7 @@ class AdminScreensTest :
                     MappingTestResult(listOf(JsonPrimitive(21)), listOf("hum missing")),
                     HttpMethod.Post,
                 )
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("silent")
 
                 // when
@@ -125,7 +125,7 @@ class AdminScreensTest :
                 // given
                 val backend = FakeBackend()
                 backend.sources()
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("Pico")
                 click("Pico")
                 awaitText("Save source")
@@ -171,7 +171,7 @@ class AdminScreensTest :
                 // given
                 val backend = FakeBackend()
                 backend.sources()
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("Pico")
 
                 // when
@@ -192,7 +192,7 @@ class AdminScreensTest :
                 // given
                 val backend = FakeBackend()
                 backend.sources()
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("Pico")
                 click("Pico")
 
@@ -215,7 +215,7 @@ class AdminScreensTest :
                 // given
                 val backend = FakeBackend()
                 backend.sources()
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("Pico")
 
                 // when
@@ -239,7 +239,7 @@ class AdminScreensTest :
                 backend.sources()
                 backend.reply("export", buildJsonObject { put("sources", JsonPrimitive(1)) })
                 backend.json("import", """{"created":1,"updated":2}""", HttpMethod.Post)
-                show(backend) { SourcesScreen(rememberNavController()) }
+                show(backend) { SourcesScreen() }
                 awaitText("Pico")
 
                 // when
@@ -280,7 +280,7 @@ class AdminScreensTest :
                 backend.reply("datasets", listOf(DefinitionSummary("weather", "Weather")))
                 backend.reply("datasets/weather", weather)
                 backend.fail("datasets/weather", HttpStatusCode.Conflict, "Drops records", HttpMethod.Put)
-                show(backend) { DatasetsScreen(rememberNavController()) }
+                show(backend) { DatasetsScreen() }
                 awaitText("Weather")
                 click("Weather")
                 awaitText("Save dataset")
@@ -321,7 +321,7 @@ class AdminScreensTest :
                 backend.reply("datasets", listOf(DefinitionSummary("weather")))
                 backend.reply("datasets/weather", Dataset(id = "weather", dimensions = listOf(Dimension("city"))))
                 backend.ok("datasets/weather", HttpMethod.Delete)
-                show(backend) { DatasetsScreen(rememberNavController()) }
+                show(backend) { DatasetsScreen() }
                 awaitText("weather")
                 click("weather")
 
@@ -340,7 +340,7 @@ class AdminScreensTest :
                 // given
                 val backend = FakeBackend()
                 backend.reply("datasets", listOf(DefinitionSummary("weather")))
-                show(backend) { DatasetsScreen(rememberNavController()) }
+                show(backend) { DatasetsScreen() }
                 awaitText("weather")
 
                 // when

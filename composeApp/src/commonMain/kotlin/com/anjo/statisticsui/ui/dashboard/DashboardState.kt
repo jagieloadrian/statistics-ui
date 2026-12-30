@@ -106,7 +106,7 @@ private fun Dashboard.datasetIds() =
     (widgets.map { it.query.dataset } + variables.mapNotNull { it.dataset }).filter { it.isNotBlank() }.toSet()
 
 class DashboardEditorState(
-    initial: Dashboard,
+    private val initial: Dashboard,
     ownTeams: List<String>,
     private val api: PlatformApi,
     private val scope: CoroutineScope,
@@ -121,11 +121,15 @@ class DashboardEditorState(
         private set
     var shared by mutableStateOf(emptySet<String>())
         private set
+    private var savedShares by mutableStateOf(emptySet<String>())
+    var removed by mutableStateOf<Pair<Int, Widget>?>(null)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     val shown = ShownErrors()
 
     val errors: FieldErrors get() = shown.of(dashboardErrors(dashboard))
+    val changed get() = dashboard != initial || shared != savedShares
 
     val referencedDatasets: Set<String>
         get() =
@@ -134,7 +138,8 @@ class DashboardEditorState(
     suspend fun load() =
         reporting({ error = it }) {
             launch { datasetIds = api.list(Kind.DATASETS).map { it.id } }
-            shared = api.shares(dashboard.id).toSet()
+            savedShares = api.shares(dashboard.id).toSet()
+            shared = savedShares
             teams = teams + shared
         }
 
@@ -159,7 +164,14 @@ class DashboardEditorState(
         expandedWidget = to
     }
 
+    fun restoreWidget() {
+        val (index, widget) = removed ?: return
+        setWidgets(dashboard.widgets.toMutableList().apply { add(index.coerceAtMost(size), widget) })
+        removed = null
+    }
+
     fun removeWidget(index: Int) {
+        removed = index to dashboard.widgets[index]
         setWidgets(dashboard.widgets.filterIndexed { i, _ -> i != index })
         expandedWidget = null
     }

@@ -11,6 +11,7 @@ import com.anjo.statisticsui.auth.Session
 import com.anjo.statisticsui.di.StatsUIApplication
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.navigation.NavGraph
+import com.anjo.statisticsui.navigation.PlatformNavigation
 import com.anjo.statisticsui.ui.common.LocalPrefs
 import com.anjo.statisticsui.ui.theme.accentScheme
 import org.koin.compose.KoinApplication
@@ -18,7 +19,7 @@ import org.koin.compose.koinInject
 import org.koin.plugin.module.dsl.koinConfiguration
 
 @Composable
-fun App() {
+fun App(platform: PlatformNavigation = remember { PlatformNavigation() }) {
     KoinApplication(configuration = koinConfiguration<StatsUIApplication>()) {
         val session = koinInject<Session>()
         val prefs = session.user?.prefs ?: Prefs()
@@ -34,7 +35,7 @@ fun App() {
             CompositionLocalProvider(LocalPrefs provides prefs) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val controller = rememberNavController()
-                    NavGraph(controller)
+                    NavGraph(controller, platform)
                 }
             }
         }

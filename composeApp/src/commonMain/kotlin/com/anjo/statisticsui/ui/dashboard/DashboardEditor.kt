@@ -40,7 +40,9 @@ import com.anjo.statisticsui.model.teamName
 import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
+import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
+import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.common.NumberField
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.SectionTitle
@@ -69,34 +71,50 @@ fun DashboardEditor(
     LaunchedEffect(state) { state.load() }
     val referenced = state.referencedDatasets
     LaunchedEffect(referenced) { state.loadDatasets(referenced) }
-    val dashboard = state.dashboard
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        DashboardSettings(state)
-        ListEditor(
-            "Variables",
-            "Add variable",
-            dashboard.variables,
-            { state.dashboard = dashboard.copy(variables = it) },
-            { Variable("", "dimension") },
-        ) { variable, set ->
-            VariableRow(variable, state.datasetIds, state.datasets, set)
-        }
-        ErrorText(state.errors["variables"])
-
-        SectionTitle("Widgets")
-        dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
-        ErrorText(state.errors["widgets"])
-        TextButton(onClick = state::addWidget) {
-            Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-            Text("Add widget")
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Button(onClick = { state.save(onSave) }) { Text("Save dashboard") }
-            TextButton(onClick = onCancel) { Text("Cancel") }
-        }
+    val guard = LocalLeaveGuard.current
+    GuardUnsaved(state.changed)
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+        ) { EditorFields(state) }
+        HorizontalDivider()
         ErrorText(state.error)
+        state.removed?.let { (_, widget) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Deleted ${widget.title.ifBlank { widget.id }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = state::restoreWidget) { Text("Undo") }
+            }
+        }
+        Row(Modifier.padding(top = SMALL_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Button(onClick = { state.save(onSave) }) { Text("Save dashboard") }
+            TextButton(onClick = { guard.leave(onCancel) }) { Text("Cancel") }
+        }
+    }
+}
+
+@Composable
+private fun EditorFields(state: DashboardEditorState) {
+    val dashboard = state.dashboard
+    DashboardSettings(state)
+    ListEditor(
+        "Variables",
+        "Add variable",
+        dashboard.variables,
+        { state.dashboard = dashboard.copy(variables = it) },
+        { Variable("", "dimension") },
+    ) { variable, set ->
+        VariableRow(variable, state.datasetIds, state.datasets, set)
+    }
+    ErrorText(state.errors["variables"])
+
+    SectionTitle("Widgets")
+    dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
+    ErrorText(state.errors["widgets"])
+    TextButton(onClick = state::addWidget) {
+        Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
+        Text("Add widget")
     }
 }
 

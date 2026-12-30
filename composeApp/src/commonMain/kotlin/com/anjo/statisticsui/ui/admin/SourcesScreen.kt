@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.anjo.statisticsui.model.CHANNEL_TYPES
 import com.anjo.statisticsui.model.Channel
 import com.anjo.statisticsui.model.MapRow
@@ -61,26 +60,20 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Refresh
 
 @Composable
-fun SourcesScreen(
-    navController: NavHostController,
-    state: SourcesState = rememberSourcesState(),
-) {
+fun SourcesScreen(state: SourcesState = rememberSourcesState()) {
     LaunchedEffect(Unit) { state.reload() }
 
     Box(Modifier.fillMaxSize()) {
-        SourcesContent(state, navController)
+        SourcesContent(state)
         SnackbarHost(state.snackbar, Modifier.align(Alignment.BottomCenter))
     }
     if (state.bundleOpen) BundleDialog(onDismiss = state::closeBundle)
 }
 
 @Composable
-private fun SourcesContent(
-    state: SourcesState,
-    navController: NavHostController,
-) {
+private fun SourcesContent(state: SourcesState) {
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader("Sources", navController) {
+        ScreenHeader("Sources") {
             OutlinedButton(onClick = { state.bundleOpen = true }) { Text("Export / import") }
         }
         ErrorText(state.error)
