@@ -74,7 +74,7 @@ class DatasetsState(
 }
 
 class DatasetFormState(
-    initial: Dataset,
+    private val initial: Dataset,
     private val existingIds: Collection<String>,
     private val scope: CoroutineScope,
 ) {
@@ -86,6 +86,10 @@ class DatasetFormState(
     var retry by mutableStateOf<Pair<String, suspend () -> Unit>?>(null)
         private set
     val shown = ShownErrors()
+
+    val changed
+        get() =
+            dataset != initial || calculated != initial.calculated.toList() || retention != initial.retentionDays?.toString().orEmpty()
 
     val errors: FieldErrors
         get() = shown.of(datasetErrors(dataset, calculated.map { it.first }, retention, existingIds))

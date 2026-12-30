@@ -1,6 +1,8 @@
 package com.anjo.statisticsui.ui.common
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.plain
 import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
+import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_PADDING
 import com.anjo.statisticsui.validation.FieldErrors
@@ -52,6 +56,8 @@ import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
 import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Error
+import com.composables.icons.materialsymbols.rounded.Expand_less
+import com.composables.icons.materialsymbols.rounded.Expand_more
 
 val LocalPrefs = compositionLocalOf { Prefs() }
 
@@ -194,24 +200,29 @@ fun CheckboxField(
 @Composable
 fun ConfirmButton(
     text: String,
+    consequence: String,
     confirmText: String,
     onConfirm: () -> Unit,
 ) {
-    var armed by remember { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = {
-            if (armed) onConfirm()
-            armed = !armed
-        },
-        colors =
-            if (armed) {
-                ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                )
-            } else {
-                ButtonDefaults.outlinedButtonColors()
+    var asking by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { asking = true }) { Text(text) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("$text?") },
+            text = { Text(consequence) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onConfirm()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(confirmText) }
             },
-    ) { Text(if (armed) confirmText else text) }
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
+    }
 }
 
 @Composable
@@ -272,31 +283,74 @@ fun <T> ListEditor(
     items: List<T>,
     onChange: (List<T>) -> Unit,
     new: () -> T,
+    summary: (T) -> String,
     row: @Composable RowScope.(T, (T) -> Unit) -> Unit,
 ) {
+    var open by remember { mutableStateOf<Int?>(null) }
     SectionTitle(title)
-    items.forEachIndexed { i, item ->
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
-            Row(Modifier.fillMaxWidth().padding(SMALL_PADDING)) {
-                FlowRow(
-                    Modifier.weight(1f),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                    verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                ) {
-                    row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
-                }
-                IconButton(onClick = { onChange(items.filterIndexed { j, _ -> j != i }) }, Modifier.padding(top = SMALL_PADDING)) {
-                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        items.forEachIndexed { i, item ->
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .clickable(role = Role.Button) { open = if (open == i) null else i }
+                            .padding(start = SMALL_MEDIUM_PADDING),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            if (open == i) MaterialSymbols.Rounded.Expand_less else MaterialSymbols.Rounded.Expand_more,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            summary(item).ifBlank { "Not set" },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).padding(horizontal = SMALL_PADDING, vertical = LARGE_SMALL_PADDING),
+                        )
+                        IconButton(
+                            onClick = {
+                                open = null
+                                onChange(items.filterIndexed { j, _ -> j != i })
+                            },
+                        ) {
+                            Icon(
+                                MaterialSymbols.Rounded.Delete,
+                                contentDescription = "Remove",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (open == i) {
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(
+                                start = SMALL_MEDIUM_PADDING,
+                                end = SMALL_MEDIUM_PADDING,
+                                bottom = SMALL_PADDING,
+                            ),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                            verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                        ) {
+                            row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
+                        }
+                    }
                 }
             }
         }
     }
-    TextButton(onClick = { onChange(items + new()) }) {
+    TextButton(
+        onClick = {
+            open = items.size
+            onChange(items + new())
+        },
+    ) {
         Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
         Text(addText)
     }
 }
+
+fun List<String>.joinWords() = filter { it.isNotBlank() }.distinctBy { it.lowercase() }.joinToString(", ")
 
 @Composable
 fun NumberField(

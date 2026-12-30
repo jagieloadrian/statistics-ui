@@ -28,7 +28,7 @@ class AccountScreenTest :
             reply("auth/config", AuthConfig())
         }
 
-        test("previewsAndSavesPreferences") {
+        test("savesPreferencesRightAway") {
             uiTest {
                 // given
                 val backend = FakeBackend()
@@ -39,27 +39,29 @@ class AccountScreenTest :
                     HttpMethod.Put,
                 )
                 show(backend) { AccountScreen() }
-                awaitText("Ann · ann@example.com · editor · family")
+                awaitText("ann@example.com")
+                awaitText("Editor")
+                awaitText("family")
 
                 // when
-                pick("Theme", "dark")
-                pick("Units", "imperial")
-                pick("Home dashboard", "energy")
+                pick("Theme", "Dark")
+
+                // then
+                awaitText("Saved")
+                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"theme\":\"dark\""
+                waitUntil(timeoutMillis = 5_000) { backend.session.draftPrefs == null }
+
+                // when
                 onNodeWithContentDescription("Purple").performClick()
+
+                // then
+                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "me/prefs").any { "\"accent\":\"purple\"" in it.body } }
+
+                // when
                 type("Time zone (optional)", "Europe/Warsaw")
 
                 // then
-                backend.session.draftPrefs shouldBe
-                    Prefs(timeZone = "Europe/Warsaw", units = "imperial", theme = "dark", accent = "purple", homeDashboard = "energy")
-                awaitText("Colour: Purple")
-
-                // when
-                click("Save preferences")
-
-                // then
-                awaitText("Preferences saved")
-                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"accent\":\"purple\""
-                backend.session.draftPrefs.shouldBeNull()
+                backend.session.draftPrefs?.timeZone shouldBe "Europe/Warsaw"
             }
         }
 
@@ -72,7 +74,7 @@ class AccountScreenTest :
                 show(backend) { AccountScreen() }
 
                 // when
-                click("Save preferences")
+                pick("Units", "Imperial")
 
                 // then
                 awaitText("Unknown time zone")

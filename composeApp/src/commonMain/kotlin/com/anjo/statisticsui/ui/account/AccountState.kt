@@ -19,6 +19,8 @@ import io.ktor.http.Url
 import io.ktor.http.protocolWithAuthority
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.compose.koinInject
 
 private const val ADMIN_PATH = "/if/admin/"
@@ -36,14 +38,17 @@ class AccountState(
         }
     var dashboards by mutableStateOf(emptyList<String>())
         private set
-    var prefsInfo by mutableStateOf<String?>(null)
+    var saved by mutableStateOf(false)
         private set
     var prefsError by mutableStateOf<String?>(null)
         private set
     var adminUrl by mutableStateOf<String?>(null)
         private set
 
+    private val saving = Mutex()
+
     val user: User? get() = session.user
+    val unsaved get() = session.draftPrefs != null
     val canSignOut get() = session.token != null
 
     suspend fun load() =
@@ -61,11 +66,14 @@ class AccountState(
     fun signOut() = scope.launch { providerSignOut(signIn) }
 
     fun savePrefs() {
-        prefsInfo = null
+        saved = false
         scope.attempt({ prefsError = it }) {
-            api.putPrefs(prefs)
-            session.draftPrefs = null
-            prefsInfo = "Preferences saved"
+            saving.withLock {
+                val draft = session.draftPrefs ?: return@withLock
+                api.putPrefs(draft)
+                if (session.draftPrefs == draft) session.draftPrefs = null
+                saved = true
+            }
         }
     }
 

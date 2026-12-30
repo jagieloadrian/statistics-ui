@@ -95,7 +95,7 @@ class UserStatesTest :
             scope.settle()
 
             // then
-            state.prefsInfo shouldBe "Preferences saved"
+            state.saved shouldBe true
             backend.session.draftPrefs.shouldBeNull()
             state.prefs shouldBe Prefs(theme = "dark")
         }

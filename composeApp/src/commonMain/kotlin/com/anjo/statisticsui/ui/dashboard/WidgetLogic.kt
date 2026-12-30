@@ -56,7 +56,7 @@ internal fun tableData(
 private fun JsonElement?.isNumberOrMissing() =
     this == null || this is JsonNull || (this is JsonPrimitive && !isString && doubleOrNull != null)
 
-private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|_")
+private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|[_-]")
 
 internal fun humanize(name: String) = name.split(WORD_BREAK).joinToString(" ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
 

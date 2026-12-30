@@ -7,27 +7,39 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.model.ADMIN
 import com.anjo.statisticsui.model.AuthConfig
+import com.anjo.statisticsui.model.Counts
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
+import com.anjo.statisticsui.model.FieldSpec
 import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
+import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Series
+import com.anjo.statisticsui.model.Source
+import com.anjo.statisticsui.model.SourceStatus
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.navigation.AppShell
 import com.anjo.statisticsui.navigation.NavGraph
+import com.anjo.statisticsui.ui.account.AccountScreen
+import com.anjo.statisticsui.ui.admin.DatasetsScreen
+import com.anjo.statisticsui.ui.admin.SourcesScreen
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import io.kotest.core.spec.style.FunSpec
@@ -134,6 +146,53 @@ class ScreenshotsTest :
 
             // when and then
             shoot("shell", backend, { NavGraph(rememberNavController()) }) { awaitText("Home Assistant") }
+        }
+
+        test("forms") {
+            // given
+            val backend = FakeBackend()
+            backend.session.signIn("t1", ann.copy(role = ADMIN))
+            backend.reply("auth/config", AuthConfig())
+            backend.reply("dashboards", listOf(DefinitionSummary("charts")))
+            backend.reply("dashboards/charts", charts.copy(variables = listOf(Variable("bucket", "bucket", options = listOf("raw", "1h")))))
+            backend.json("dashboards/charts/shares", """{"groups":[]}""")
+            backend.reply("query", climate, HttpMethod.Post)
+            backend.reply(
+                "datasets",
+                listOf(DefinitionSummary("climate", "Climate"), DefinitionSummary("home", "Home Assistant statistics")),
+            )
+            val measures = listOf(Measure("temperature", unit = "°C", label = "Temperature"), Measure("humidity", unit = "%"))
+            backend.reply("datasets/climate", Dataset(id = "climate", label = "Climate", measures = measures))
+            val fields = listOf("temperature", "humidity").associateWith { FieldSpec(path = "vals.$it") }
+            val pico = Source(id = "pico", label = "Living room Pico", dataset = "climate", mapping = listOf(Rule(vals = fields)))
+            backend.reply(
+                "sources",
+                listOf(DefinitionSummary("pico", "Living room Pico"), DefinitionSummary("ha", "Home Assistant (mon-home-ass)")),
+            )
+            backend.reply("sources/pico", pico)
+            backend.reply("sources/pico/status", SourceStatus("receiving", "2026-12-30T12:00:00Z", Counts(60, 1440), Counts(0, 0)))
+            backend.reply("sources/ha/status", SourceStatus("waiting-for-data"))
+
+            // when and then
+            shoot("sources", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }) {
+                awaitText("Waiting for data")
+                click("Living room Pico")
+                awaitText("Accepted: 60 last hour, 1440 last day")
+            }
+            shoot("datasets", backend, { AppShell("datasets", true, true, {}) { DatasetsScreen() } }) {
+                awaitText("Climate")
+                click("Climate")
+                click("temperature, °C")
+                awaitText("Unit")
+            }
+            shoot("account", backend, { AppShell("account", true, true, {}) { AccountScreen() } }) { awaitText("Preferences") }
+            shoot("editor", backend, { AppShell("dashboard", true, true, {}) { DashboardScreen("charts", rememberNavController()) } }) {
+                waitUntil(timeoutMillis = 5_000) {
+                    onAllNodes(hasText("Edit dashboard") or hasContentDescription("Edit dashboard")).fetchSemanticsNodes().isNotEmpty()
+                }
+                onNode((hasText("Edit dashboard") or hasContentDescription("Edit dashboard")) and hasClickAction()).performClick()
+                awaitText("Save dashboard")
+            }
         }
 
         test("homeAssistant") {

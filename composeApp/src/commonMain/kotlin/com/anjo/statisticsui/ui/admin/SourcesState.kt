@@ -133,6 +133,9 @@ internal class SourceFormState(
         private set
     val shown = ShownErrors()
 
+    val changed
+        get() = source != initial || rate != initial.rateLimitPerSecond.toString() || mappingJson != encode(initial.mapping)
+
     val errors: FieldErrors
         get() = shown.of(sourceErrors(source, rate, mappingJson, if (isNew) existingIds else emptyList()))
 

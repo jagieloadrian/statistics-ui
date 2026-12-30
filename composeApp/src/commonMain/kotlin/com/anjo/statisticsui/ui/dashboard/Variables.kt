@@ -41,7 +41,7 @@ fun VariableBar(
     onChange: (String, VariableValue) -> Unit,
 ) {
     if (dashboard.variables.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
         dashboard.variables.forEach { variable ->
             val selected = values[variable.name].orEmpty()
             when (variable.type) {

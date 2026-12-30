@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,8 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,12 +50,16 @@ import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ConfirmButton
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
+import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.SectionTitle
-import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
+import com.anjo.statisticsui.ui.common.windowWidth
+import com.anjo.statisticsui.ui.dashboard.displayZone
+import com.anjo.statisticsui.ui.dashboard.humanize
+import com.anjo.statisticsui.ui.dashboard.shortTime
 import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import com.anjo.statisticsui.ui.theme.SMALL_PADDING
@@ -85,7 +94,7 @@ private fun SourcesContent(state: SourcesState) {
             newText = "New source",
             backText = "All sources",
             onBack = state::close,
-            badge = { id -> state.states[id]?.let { StateChip(it) } },
+            status = { id -> state.states[id]?.let { StateChip(it) } },
             detail =
                 state.selected?.let { source ->
                     {
@@ -112,9 +121,14 @@ private fun SourceForm(
 ) {
     val source = form.source
     val errors = form.errors
+    var asJson by remember { mutableStateOf(false) }
+    GuardUnsaved(form.changed)
     val fields: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+            ) {
                 Field(
                     "ID",
                     source.id,
@@ -124,7 +138,10 @@ private fun SourceForm(
                 ) { form.edit(source.copy(id = it)) }
                 Field("Label", source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+            ) {
                 Picker("Dataset", source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
                 Picker("Channel", source.channel.type, CHANNEL_TYPES) { form.edit(source.copy(channel = Channel(it))) }
                 Field(
@@ -143,18 +160,28 @@ private fun SourceForm(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            ListEditor("Mapping (first rule)", "Add field", form.rows, form::editRows, { MapRow() }) { row, set -> MappingRow(row, set) }
+            ListEditor(
+                "Mapping",
+                "Add field",
+                form.rows,
+                form::editRows,
+                { MapRow() },
+                ::mappingSummary,
+            ) { row, set -> MappingRow(row, set) }
 
-            SectionTitle("Advanced: full mapping JSON")
-            Field(
-                "Mapping JSON",
-                form.mappingJson,
-                Modifier.fillMaxWidth().height(220.dp),
-                singleLine = false,
-                error = errors["mapping"],
-                onBlur = { form.shown.leave("mapping") },
-            ) { form.mappingJson = it }
-            TextButton(onClick = form::applyJson) { Text("Apply JSON") }
+            if (asJson || errors["mapping"] != null) {
+                Field(
+                    "Mapping JSON",
+                    form.mappingJson,
+                    Modifier.fillMaxWidth().height(220.dp),
+                    singleLine = false,
+                    error = errors["mapping"],
+                    onBlur = { form.shown.leave("mapping") },
+                ) { form.mappingJson = it }
+                TextButton(onClick = form::applyJson) { Text("Apply JSON") }
+            } else {
+                TextButton(onClick = { asJson = true }) { Text("Edit mapping as JSON") }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
                 Button(onClick = { form.save(onSaved) }) { Text("Save source") }
@@ -167,7 +194,7 @@ private fun SourceForm(
         if (!form.isNew) SourceOps(source, mapping = form::mapping, onPause = { paused -> form.setPaused(paused, onSaved) }, modifier)
     }
 
-    if (isCompact()) {
+    if (windowWidth() < TWO_PANES_MIN_WIDTH) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
             fields(Modifier)
             ops(Modifier)
@@ -204,6 +231,8 @@ private fun SourceOps(
     ops: SourceOpsState = rememberSourceOpsState(source.id),
 ) {
     LaunchedEffect(source) { ops.refresh() }
+    val zone = displayZone()
+    val clipboard = LocalClipboardManager.current
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
@@ -221,7 +250,7 @@ private fun SourceOps(
         }
         ops.status?.let { status ->
             StateChip(status.state)
-            Text("Last record: ${status.lastRecordAt ?: "never"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Last record: ${status.lastRecordAt?.shortTime(zone) ?: "never"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 "Accepted: ${status.accepted.hour} last hour, ${status.accepted.day} last day",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,7 +261,7 @@ private fun SourceOps(
             )
             status.rejections.forEach { rejection ->
                 Text(
-                    "${rejection.at}  ${rejection.reason}",
+                    "${rejection.at.shortTime(zone)}  ${rejection.reason}",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -246,11 +275,14 @@ private fun SourceOps(
             }
         }
 
-        Text("Credential", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        ConfirmButton("Rotate credential", "Click again: the current token stops working", ops::rotateCredential)
+        Text("Token", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        ConfirmButton("New token", "The current token stops working right away.", "Create token", ops::rotateCredential)
         ops.token?.let {
-            Text("New token, shown only once — copy it now:", color = MaterialTheme.colorScheme.warning)
-            SelectionContainer { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+            Text("Copy the token now, it is shown only once.", color = MaterialTheme.colorScheme.warning)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SelectionContainer(Modifier.weight(1f)) { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+                TextButton(onClick = { clipboard.setText(AnnotatedString(it)) }) { Text("Copy") }
+            }
         }
 
         Text("Test mapping", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -261,9 +293,9 @@ private fun SourceOps(
             singleLine = false,
             error = ops.sampleError,
         ) { ops.sample = it }
-        Button(onClick = { ops.testMapping(mapping) }) { Text("Test mapping") }
+        OutlinedButton(onClick = { ops.testMapping(mapping) }) { Text("Test mapping") }
         ops.test?.let { test ->
-            Text("${test.records.size} record(s)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Records: ${test.records.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             test.records.forEach {
                 SelectionContainer {
                     Text(it.toString(), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
@@ -297,7 +329,7 @@ private fun BundleDialog(
                         if (result.errors.isEmpty()) {
                             "Imported: ${result.created} created, ${result.updated} updated"
                         } else {
-                            "Nothing imported (${result.errors.size} errors):"
+                            "Nothing imported, errors: ${result.errors.size}"
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -326,9 +358,9 @@ private fun StateChip(state: String) {
             "erroring" -> colors.error
             else -> colors.onSurfaceVariant
         }
-    Surface(shape = RoundedCornerShape(SMALL_PADDING), color = colors.surfaceContainerHighest) {
+    Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHighest) {
         Text(
-            state,
+            humanize(state),
             color = color,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = SMALL_PADDING, vertical = 2.dp),
@@ -337,13 +369,16 @@ private fun StateChip(state: String) {
 }
 
 private val NUMBER_WIDTH = 120.dp
+private val TWO_PANES_MIN_WIDTH = 1200.dp
+
+private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else "${row.target} from ${row.path}"
 
 @Composable
 private fun MappingRowsPreview(dark: Boolean) {
     PreviewTheme(dark) {
         Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
             ListEditor(
-                "Mapping (first rule)",
+                "Mapping",
                 "Add field",
                 listOf(
                     MapRow("device", dim = true, path = "deviceId"),
@@ -351,6 +386,7 @@ private fun MappingRowsPreview(dark: Boolean) {
                 ),
                 {},
                 { MapRow() },
+                ::mappingSummary,
             ) { row, set -> MappingRow(row, set) }
         }
     }

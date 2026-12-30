@@ -78,19 +78,19 @@ class AdminScreensTest :
                     HttpMethod.Post,
                 )
                 show(backend) { SourcesScreen() }
-                awaitText("silent")
+                awaitText("Silent")
 
                 // when
                 click("Pico")
 
                 // then
                 awaitText("Accepted: 3 last hour, 40 last day")
-                awaitText("2026-10-27T11:00:00Z  temp missing")
+                awaitText("  temp missing", substring = true)
                 awaitText("Push address: /api/v2/ingest/pico")
 
                 // when
-                click("Rotate credential")
-                click("Click again: the current token stops working")
+                click("New token")
+                click("Create token")
 
                 // then
                 awaitText("fresh-token")
@@ -106,7 +106,7 @@ class AdminScreensTest :
                 click("Test mapping")
 
                 // then
-                awaitText("1 record(s)")
+                awaitText("Records: 1")
                 awaitText("hum missing")
 
                 // when
@@ -133,10 +133,11 @@ class AdminScreensTest :
                 // when
                 type("Label", "Pico W")
                 click("Add field")
-                type("Target", "city", index = 1)
-                type("Path", "c", index = 1)
-                onAllNodes(hasText("Dimension") and isToggleable())[1].reveal().performClick()
-                onAllNodes(hasText("Required") and isToggleable())[0].reveal().performClick()
+                type("Target", "city")
+                type("Path", "c")
+                onNode(hasText("Dimension") and isToggleable()).reveal().performClick()
+                click("temp from t")
+                onNode(hasText("Required") and isToggleable()).reveal().performClick()
                 type("Max", "60")
                 type("Rate limit per second", "7")
                 click("Save source")
@@ -150,11 +151,12 @@ class AdminScreensTest :
                 saved shouldContain "\"max\":60.0"
 
                 // when
+                click("Edit mapping as JSON")
                 type("Mapping JSON", "[{\"vals\":{\"hum\":{\"path\":\"h\"}}}]")
                 click("Apply JSON")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("hum").fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("hum from h").fetchSemanticsNodes().isNotEmpty() }
 
                 // when
                 onAllNodesWithContentDescription("Remove")[0].reveal().performClick()
@@ -261,7 +263,7 @@ class AdminScreensTest :
                 click("Import")
 
                 // then
-                awaitText("Nothing imported (1 errors):")
+                awaitText("Nothing imported, errors: 1")
                 awaitText("bad id")
 
                 // when
@@ -287,13 +289,13 @@ class AdminScreensTest :
 
                 // when
                 click("Add measure")
-                type("Name", "hum", index = 1)
-                pick("Type", "boolean", index = 1)
-                type("Unit", "%", index = 1)
+                type("Name", "hum")
+                pick("Type", "boolean")
+                type("Unit", "%")
                 click("Add dimension")
-                type("Name", "city", index = 2)
+                type("Name", "city", index = 1)
                 click("Add calculated measure")
-                type("Name", "feels", index = 3)
+                type("Name", "feels", index = 2)
                 type("Expression", "temp - 2")
                 type("Retention in days", "30")
                 click("Save dataset")
@@ -327,7 +329,7 @@ class AdminScreensTest :
 
                 // when
                 click("Delete dataset")
-                click("Click again: deletes the dataset and all its records")
+                click("Delete")
 
                 // then
                 waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Delete, "datasets/weather").isNotEmpty() }
@@ -355,6 +357,7 @@ class AdminScreensTest :
 
                 // when
                 click("All datasets")
+                click("Discard")
 
                 // then
                 awaitText("New dataset")

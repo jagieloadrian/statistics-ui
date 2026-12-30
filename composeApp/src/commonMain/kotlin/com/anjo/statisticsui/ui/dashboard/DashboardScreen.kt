@@ -43,7 +43,11 @@ import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-private val RANGES = listOf("1 hour" to 1.hours, "24 hours" to 1.days, "7 days" to 7.days, "30 days" to 30.days)
+internal val RANGES = listOf("1 hour" to 1.hours, "24 hours" to 1.days, "7 days" to 7.days, "30 days" to 30.days)
+
+internal fun rangeText(iso: String) =
+    if (iso.isBlank()) "Not set" else RANGES.firstOrNull { (_, duration) -> duration.toIsoString() == iso }?.first ?: iso
+
 private val ROW_HEIGHT = 80.dp
 private const val STALE_ALPHA = 0.4f
 
@@ -73,7 +77,10 @@ fun DashboardScreen(
             }
         }
         if (!state.editing) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+            ) {
                 RANGES.forEach { (label, duration) ->
                     FilterChip(
                         selected = state.range == duration,
