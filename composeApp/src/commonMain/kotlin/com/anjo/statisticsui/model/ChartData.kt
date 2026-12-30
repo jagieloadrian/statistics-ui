@@ -1,14 +1,23 @@
 package com.anjo.statisticsui.model
 
+internal data class ChartPoint(
+    val x: Double,
+    val y: Double,
+)
+
 internal data class ChartLine(
     val name: String,
     val column: String,
-    val points: List<Pair<Int, Float>>,
+    val points: List<ChartPoint>,
 )
 
+internal enum class XAxisKind { TIME, NUMBER, TEXT }
+
 internal class LineChartData(
-    val labels: List<String>,
+    val kind: XAxisKind,
+    val xs: List<Double>,
+    val texts: List<String>,
     val lines: List<ChartLine>,
-    val min: Float,
-    val max: Float,
+    val min: Double,
+    val max: Double,
 )

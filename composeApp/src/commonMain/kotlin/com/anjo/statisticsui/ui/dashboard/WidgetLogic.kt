@@ -1,8 +1,6 @@
 package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.ui.graphics.Color
-import com.anjo.statisticsui.model.ChartLine
-import com.anjo.statisticsui.model.LineChartData
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
@@ -20,45 +18,6 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 
-internal fun lineChartData(
-    result: QueryResult,
-    xColumn: String = "ts",
-    zone: TimeZone = TimeZone.UTC,
-    display: UnitDisplay = UnitDisplay(null),
-): LineChartData? {
-    val raw =
-        result.series.flatMap { s ->
-            val x = s.columns.indexOf(xColumn)
-            if (x < 0) {
-                emptyList()
-            } else {
-                s.columns.indices.filter { it != x && s.columns[it] != "ts" }.map { c ->
-                    ChartLine((s.dims.values + s.columns[c]).joinToString(" · "), s.columns[c], emptyList()) to
-                        s.rows.mapNotNull { r -> r[c].number()?.let { r[x].text() to display.convert(it).toFloat() } }
-                }
-            }
-        }
-    val xs =
-        raw
-            .flatMap { (_, points) -> points.map { it.first } }
-            .distinct()
-            .sortedWith(compareBy<String> { it.toDoubleOrNull() }.thenBy { it })
-    val values = raw.flatMap { (_, points) -> points.map { it.second } }
-    val min = values.minOrNull() ?: return null
-    val max = values.max()
-    val position = xs.withIndex().associate { (i, x) -> x to i }
-    val step = (xs.size / 6).coerceAtLeast(1)
-    return LineChartData(
-        labels = xs.mapIndexed { i, x -> if (i % step == 0) x.toDoubleOrNull()?.let { formatNumber(it) } ?: x.shortTime(zone) else "" },
-        lines =
-            raw.map { (line, points) ->
-                line.copy(points = points.mapNotNull { (x, v) -> position[x]?.let { it to v } }.sortedBy { it.first })
-            },
-        min = min,
-        max = if (max == min) max + 1 else max,
-    )
-}
-
 internal fun statValues(result: QueryResult): List<Pair<String, JsonElement>> =
     result.series.flatMap { s ->
         val row = s.rows.lastOrNull() ?: return@flatMap emptyList()
@@ -67,7 +26,7 @@ internal fun statValues(result: QueryResult): List<Pair<String, JsonElement>> =
             .map { c -> (s.dims.values + s.columns[c]).joinToString(" · ") to row[c] }
     }
 
-private fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()
+internal fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()
 
 internal fun JsonElement.number(): Double? =
     (this as? JsonPrimitive)?.let { it.doubleOrNull ?: it.booleanOrNull?.let { b -> if (b) 1.0 else 0.0 } }
@@ -122,7 +81,7 @@ internal fun parseColor(hex: String): Color? =
 internal fun String.shortTime(zone: TimeZone = TimeZone.UTC): String {
     if (!(length >= 16 && this[4] == '-' && this[7] == '-' && this[10] == 'T')) return this
     val t = Instant.parseOrNull(this)?.toLocalDateTime(zone) ?: return substring(5, 16).replace('T', ' ')
-
-    fun Int.two() = toString().padStart(2, '0')
     return "${t.month.number.two()}-${t.day.two()} ${t.hour.two()}:${t.minute.two()}"
 }
+
+internal fun Int.two() = toString().padStart(2, '0')
