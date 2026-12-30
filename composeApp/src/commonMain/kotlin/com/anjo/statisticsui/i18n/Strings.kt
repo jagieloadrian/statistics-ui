@@ -66,7 +66,9 @@ interface Strings {
     val teams: String
     val managePeople: String
     val signOut: String
-    val preferences: String
+    val profile: String
+    val appearance: String
+    val data: String
     val theme: String
     val units: String
     val startScreen: String
@@ -156,6 +158,10 @@ interface Strings {
     val keepEditing: String
     val discard: String
     val exportImport: String
+    val details: String
+    val editSource: String
+    val noSources: String
+    val noDatasets: String
     val newSource: String
     val allSources: String
     val channel: String
@@ -221,6 +227,8 @@ interface Strings {
     fun unsupportedWidget(type: String): String
 
     fun unknownVariable(name: String): String
+
+    fun optional(label: String): String
 
     fun every(period: String): String
 

@@ -89,6 +89,15 @@ class AdminScreensTest :
                 awaitText("Push address: /api/v2/ingest/pico")
 
                 // when
+                onNodeWithContentDescription("Refresh").performClick()
+                onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).reveal().performClick()
+
+                // then
+                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Get, "sources/pico/status").size >= 2 }
+                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
+                backend.sent(HttpMethod.Put, "sources/pico").single().body shouldContain "\"paused\":true"
+
+                // when
                 click("New token")
                 click("Create token")
 
@@ -96,6 +105,7 @@ class AdminScreensTest :
                 awaitText("fresh-token")
 
                 // when
+                click("Edit source")
                 click("Test mapping")
 
                 // then
@@ -108,15 +118,6 @@ class AdminScreensTest :
                 // then
                 awaitText("Records: 1")
                 awaitText("hum missing")
-
-                // when
-                onNodeWithContentDescription("Refresh").performClick()
-                onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).reveal().performClick()
-
-                // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Get, "sources/pico/status").size >= 2 }
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
-                backend.sent(HttpMethod.Put, "sources/pico").single().body shouldContain "\"paused\":true"
             }
         }
 
@@ -128,17 +129,18 @@ class AdminScreensTest :
                 show(backend) { SourcesScreen() }
                 awaitText("Pico")
                 click("Pico")
+                click("Edit source")
                 awaitText("Save source")
 
                 // when
-                type("Label", "Pico W")
+                type("Label (optional)", "Pico W")
                 click("Add field")
                 type("Target", "city")
                 type("Path", "c")
                 onNode(hasText("Dimension") and isToggleable()).reveal().performClick()
                 click("temp from t")
                 onNode(hasText("Required") and isToggleable()).reveal().performClick()
-                type("Max", "60")
+                type("Max (optional)", "60")
                 type("Rate limit per second", "7")
                 click("Save source")
 
@@ -151,6 +153,7 @@ class AdminScreensTest :
                 saved shouldContain "\"max\":60.0"
 
                 // when
+                click("Edit source")
                 click("Edit mapping as JSON")
                 type("Mapping JSON", "[{\"vals\":{\"hum\":{\"path\":\"h\"}}}]")
                 click("Apply JSON")
@@ -199,6 +202,7 @@ class AdminScreensTest :
                 click("Pico")
 
                 // when
+                click("Edit source")
                 click("Delete source")
 
                 // then
@@ -208,7 +212,7 @@ class AdminScreensTest :
                 click("Undo")
 
                 // then
-                awaitText("Save source")
+                awaitText("Edit source")
             }
         }
 
@@ -291,13 +295,13 @@ class AdminScreensTest :
                 click("Add measure")
                 type("Name", "hum")
                 pick("Type", "Boolean")
-                type("Unit", "%")
+                type("Unit (optional)", "%")
                 click("Add dimension")
                 type("Name", "city", index = 1)
                 click("Add calculated measure")
                 type("Name", "feels", index = 2)
                 type("Expression", "temp - 2")
-                type("Retention in days", "30")
+                type("Retention in days (optional)", "30")
                 click("Save dataset")
 
                 // then
@@ -348,7 +352,7 @@ class AdminScreensTest :
                 // when
                 click("New dataset")
                 type("ID", "weather")
-                type("Retention in days", "-3")
+                type("Retention in days (optional)", "-3")
                 click("Save dataset")
 
                 // then

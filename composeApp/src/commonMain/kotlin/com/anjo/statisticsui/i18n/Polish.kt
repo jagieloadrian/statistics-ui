@@ -112,11 +112,13 @@ object Polish : Strings {
     override val teams = "Zespoły"
     override val managePeople = "Zarządzaj osobami w Authentik"
     override val signOut = "Wyloguj się"
-    override val preferences = "Ustawienia"
+    override val profile = "Profil"
+    override val appearance = "Wygląd"
+    override val data = "Dane"
     override val theme = "Motyw"
     override val units = "Jednostki"
     override val startScreen = "Pierwszy ekran"
-    override val timeZone = "Strefa czasowa (opcjonalnie)"
+    override val timeZone = "Strefa czasowa"
     override val timeZoneHelp = "Na przykład Europe/Warsaw. Puste pole oznacza strefę tego urządzenia."
     override val saved = "Zapisano"
     override val saveDashboard = "Zapisz dashboard"
@@ -202,6 +204,10 @@ object Polish : Strings {
     override val keepEditing = "Edytuj dalej"
     override val discard = "Odrzuć"
     override val exportImport = "Eksport / import"
+    override val details = "Szczegóły"
+    override val editSource = "Edytuj źródło"
+    override val noSources = "Nie ma jeszcze źródeł. Dodaj pierwsze przyciskiem Nowe źródło."
+    override val noDatasets = "Nie ma jeszcze zbiorów danych. Dodaj pierwszy przyciskiem Nowy zbiór danych."
     override val newSource = "Nowe źródło"
     override val allSources = "Wszystkie źródła"
     override val channel = "Kanał"
@@ -267,6 +273,8 @@ object Polish : Strings {
     override fun unsupportedWidget(type: String) = "Widżet „$type” nie jest jeszcze obsługiwany"
 
     override fun unknownVariable(name: String) = "Nieznana zmienna \$$name"
+
+    override fun optional(label: String) = "$label (opcjonalnie)"
 
     override fun every(period: String) = "Co $period"
 

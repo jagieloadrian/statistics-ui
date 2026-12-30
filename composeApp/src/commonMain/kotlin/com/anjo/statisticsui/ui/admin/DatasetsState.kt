@@ -31,12 +31,21 @@ class DatasetsState(
         private set
     var isNew by mutableStateOf(false)
         private set
+    var loading by mutableStateOf(true)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
 
     val selectedId get() = selected?.id.takeUnless { isNew }
 
-    fun reload() = scope.attempt({ error = it }) { datasets = api.list(Kind.DATASETS) }
+    fun reload() =
+        scope.attempt({ error = it }) {
+            try {
+                datasets = api.list(Kind.DATASETS)
+            } finally {
+                loading = false
+            }
+        }
 
     fun select(id: String) =
         scope.attempt({ error = it }) {

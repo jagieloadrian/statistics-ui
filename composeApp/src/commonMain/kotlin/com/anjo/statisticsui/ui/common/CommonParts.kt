@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
@@ -37,12 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,10 +64,10 @@ import com.composables.icons.materialsymbols.rounded.Expand_more
 
 val LocalPrefs = compositionLocalOf { Prefs() }
 
-private val PICKER_WIDTH = 216.dp
-
+val FORM_WIDTH = 600.dp
 private val COMPACT_MAX_WIDTH = 600.dp
 val EXPANDED_MIN_WIDTH = 840.dp
+val TOUCH_SIZE = 48.dp
 
 @Composable
 fun windowWidth(): Dp =
@@ -89,14 +89,20 @@ fun ScreenHeader(
     actions: @Composable () -> Unit = {},
 ) {
     val guard = LocalLeaveGuard.current
-    Row(Modifier.padding(bottom = SPACE_8), verticalAlignment = Alignment.CenterVertically) {
-        onBack?.let { back ->
-            IconButton(onClick = { guard.leave(back) }) {
-                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back, tint = MaterialTheme.colorScheme.onSurface)
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = SPACE_16),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            onBack?.let { back ->
+                IconButton(onClick = { guard.leave(back) }) {
+                    Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back)
+                }
             }
+            ScreenTitle(title)
         }
-        ScreenTitle(title, Modifier.weight(1f))
-        actions()
+        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
     }
 }
 
@@ -107,8 +113,7 @@ fun ScreenTitle(
 ) {
     Text(
         text = title,
-        style = if (isCompact()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
+        style = if (isCompact()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier.semantics { heading() },
     )
@@ -117,7 +122,7 @@ fun ScreenTitle(
 @Composable
 fun SectionTitle(
     text: String,
-    modifier: Modifier = Modifier.padding(top = SPACE_16),
+    modifier: Modifier = Modifier,
 ) {
     Text(
         text,
@@ -161,7 +166,7 @@ fun Field(
         supportingText = (error ?: help)?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier =
-            modifier.onFocusChanged {
+            modifier.fillMaxWidth().onFocusChanged {
                 if (focused && !it.isFocused) onBlur()
                 focused = it.isFocused
             },
@@ -195,7 +200,7 @@ fun CheckboxField(
     onChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SPACE_8),
+        Modifier.heightIn(min = TOUCH_SIZE).toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SPACE_8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(SPACE_8))
@@ -241,7 +246,7 @@ fun Picker(
     onSelect: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    PickerBox(label, text(value), open, { open = it }, modifier.width(PICKER_WIDTH)) {
+    PickerBox(label, text(value), open, { open = it }, modifier.fillMaxWidth()) {
         options.forEach { option ->
             DropdownMenuItem(text = { Text(text(option)) }, onClick = {
                 open = false
@@ -290,13 +295,30 @@ fun <T> ListEditor(
     onChange: (List<T>) -> Unit,
     new: () -> T,
     summary: (T) -> String,
-    row: @Composable RowScope.(T, (T) -> Unit) -> Unit,
+    icon: ImageVector? = null,
+    row: @Composable ColumnScope.(T, (T) -> Unit) -> Unit,
+) {
+    if (icon == null) {
+        SectionTitle(title)
+        ListRows(addText, items, onChange, new, summary, row)
+    } else {
+        SectionCard(title, icon) { ListRows(addText, items, onChange, new, summary, row) }
+    }
+}
+
+@Composable
+private fun <T> ListRows(
+    addText: String,
+    items: List<T>,
+    onChange: (List<T>) -> Unit,
+    new: () -> T,
+    summary: (T) -> String,
+    row: @Composable ColumnScope.(T, (T) -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf<Int?>(null) }
-    SectionTitle(title)
     Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         items.forEachIndexed { i, item ->
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.fillMaxWidth()) {
                     Row(
                         Modifier
@@ -328,15 +350,9 @@ fun <T> ListEditor(
                         }
                     }
                     if (open == i) {
-                        FlowRow(
-                            Modifier.fillMaxWidth().padding(
-                                start = SPACE_16,
-                                end = SPACE_16,
-                                bottom = SPACE_8,
-                            ),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(SPACE_8),
-                            verticalArrangement = Arrangement.spacedBy(SPACE_8),
+                        Column(
+                            Modifier.padding(start = SPACE_16, end = SPACE_16, bottom = SPACE_16),
+                            verticalArrangement = Arrangement.spacedBy(SPACE_16),
                         ) {
                             row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
                         }

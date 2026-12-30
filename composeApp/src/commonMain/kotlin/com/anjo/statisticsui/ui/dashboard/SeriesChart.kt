@@ -2,6 +2,7 @@ package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -57,6 +57,7 @@ import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.XAxisKind
 import com.anjo.statisticsui.ui.theme.SPACE_12
 import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_4
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.series
@@ -67,6 +68,8 @@ private const val BAR_SHARE = 0.8
 private const val AREA_ALPHA = 0.2f
 private const val MAX_POINTS_WITH_DOTS = 60
 private const val MAX_TOOLTIP_ROWS = 8
+private const val MAX_CURRENT_VALUES = 4
+private const val MIN_ROWS_FOR_VALUES = 3
 private const val WIDEST_TIME_LABEL = "00-00"
 private val LINE_WIDTH = 2.dp
 private val DOT_RADIUS = 3.dp
@@ -94,6 +97,7 @@ internal fun SeriesChart(
     widget: Widget,
     zone: TimeZone,
     display: UnitDisplay,
+    unitOf: (String) -> String?,
 ) {
     val options = widget.options
     val palette = MaterialTheme.colorScheme.series
@@ -101,16 +105,47 @@ internal fun SeriesChart(
         chart.lines.mapIndexed { i, line ->
             (options.colors[line.column] ?: options.colors[line.name])?.let(::parseColor) ?: palette[i % palette.size]
         }
+    val current = chart.lines.size <= MAX_CURRENT_VALUES && widget.h >= MIN_ROWS_FOR_VALUES
     Column(Modifier.fillMaxSize()) {
+        if (current) CurrentValues(chart, colors, options, unitOf)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             PlotArea(chart, widget, colors, zone, display, maxWidth, maxHeight)
         }
+        if (current) return@Column
         FlowRow(
             Modifier.padding(top = SPACE_4).heightIn(max = LEGEND_MAX_HEIGHT).verticalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(SPACE_12),
         ) {
-            val unit = display.unit?.let { " ($it)" }.orEmpty()
-            chart.lines.forEachIndexed { i, line -> SeriesName(line.label + unit, colors[i]) }
+            chart.lines.forEachIndexed { i, line ->
+                SeriesName(line.label + unitOf(line.column)?.let { " ($it)" }.orEmpty(), colors[i])
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentValues(
+    chart: LineChartData,
+    colors: List<Color>,
+    options: WidgetOptions,
+    unitOf: (String) -> String?,
+) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = SPACE_8),
+        horizontalArrangement = Arrangement.spacedBy(SPACE_24),
+    ) {
+        chart.lines.forEachIndexed { i, line ->
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    line.points
+                        .lastOrNull()
+                        ?.let { formatValue(it.y, options, UnitDisplay(unitOf(line.column))) }
+                        .orEmpty(),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                SeriesName(line.label, colors[i])
+            }
         }
     }
 }

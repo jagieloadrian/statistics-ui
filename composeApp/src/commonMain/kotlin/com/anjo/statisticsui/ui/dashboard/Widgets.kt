@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.unitDisplay
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.LocalPrefs
+import com.anjo.statisticsui.ui.common.Skeleton
 import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_4
 import com.anjo.statisticsui.ui.theme.SPACE_8
@@ -50,7 +50,7 @@ import com.anjo.statisticsui.ui.theme.warning
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.TimeZone
 
-private val CHART_TYPES = setOf("line", "area", "bar")
+internal val CHART_TYPES = setOf("line", "area", "bar")
 private val UNBUCKETED = setOf("", "raw", "none")
 private val CHAR_WIDTH = 8.dp
 private val MIN_COLUMN_WIDTH = 72.dp
@@ -67,14 +67,14 @@ fun Widget(
 ) {
     val data = result?.getOrNull()
     val zone = displayZone()
-    val display = unitDisplay(widget.options.unit, LocalPrefs.current.units)
+    val display = unitDisplay(widget.sharedUnit(data, dataset), LocalPrefs.current.units)
     val labelOf: (String) -> String = { dataset.labelOf(it) }
     Column(modifier) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val error = result?.exceptionOrNull()
             when {
                 result == null -> {
-                    CircularProgressIndicator()
+                    Skeleton(Modifier.fillMaxSize())
                 }
 
                 (error as? ApiException)?.status == 400 -> {
@@ -107,7 +107,7 @@ fun Widget(
                     if (chart == null) {
                         Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        SeriesChart(chart, widget, zone, display)
+                        SeriesChart(chart, widget, zone, display) { display.unit ?: dataset.unitOf(it) }
                     }
                 }
 
@@ -157,7 +157,6 @@ private fun StatWidget(
                 Text(
                     number?.let { formatValue(it, options, display) } ?: value.format(zone = zone).ifEmpty { "–" },
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                     color = number?.let { thresholdColor(it, options.thresholds) } ?: MaterialTheme.colorScheme.onSurface,
                 )
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -209,7 +208,6 @@ private fun GaugeWidget(
                     Text(
                         formatValue(v, options, display),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }

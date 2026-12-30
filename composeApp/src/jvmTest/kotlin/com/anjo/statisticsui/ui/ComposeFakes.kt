@@ -70,7 +70,10 @@ internal fun ComposeUiTest.awaitText(
 ) = waitUntilAtLeastOneExists(hasText(text, substring), 5_000)
 
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.click(text: String) = onNode(hasText(text) and hasClickAction()).reveal().performClick()
+internal fun ComposeUiTest.click(text: String) {
+    waitUntilAtLeastOneExists(hasText(text) and hasClickAction(), 5_000)
+    onNode(hasText(text) and hasClickAction()).reveal().performClick()
+}
 
 internal fun SemanticsNodeInteraction.reveal() =
     apply { if (hasAnyAncestor(hasScrollAction()).matches(fetchSemanticsNode())) performScrollTo() }

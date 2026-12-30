@@ -169,14 +169,14 @@ class DashboardScreenTest :
                     QueryResult(series = listOf(Series(columns = listOf("ts", "temp"), rows = emptyList()))),
                     HttpMethod.Post,
                 )
-                click("1 hour")
+                pick("Time range", "1 hour")
 
                 // then
                 awaitText("No data in range")
 
                 // when
                 backend.fail("query", HttpStatusCode.InternalServerError, "Database down", HttpMethod.Post)
-                click("30 days")
+                pick("Time range", "30 days")
 
                 // then
                 awaitText("Database down")
@@ -267,14 +267,14 @@ class DashboardScreenTest :
                 click("Edit dashboard")
                 awaitText("Save dashboard")
                 type("Title", "Weather now")
-                type("Refresh every (seconds)", "2")
+                type("Refresh every (seconds) (optional)", "2")
                 click("Save dashboard")
 
                 // then
                 awaitText("Empty or at least 5")
 
                 // when
-                type("Refresh every (seconds)", "30")
+                type("Refresh every (seconds) (optional)", "30")
                 pick("Visible to", "Selected teams")
                 click("family")
                 click("Add variable")
@@ -288,14 +288,14 @@ class DashboardScreenTest :
                 click("Add measure")
                 pick("Aggregation", "At maximum")
                 pick("By measure", "hum")
-                type("Alias", "peak")
+                type("Alias (optional)", "peak")
                 click("Add filter")
                 type("Values", "Krakow, \$city")
                 onNode(hasText("city") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).reveal().performClick()
-                type("Unit", "%")
-                type("Decimals", "1")
-                type("Min", "0")
-                type("Max", "100")
+                type("Unit (optional)", "%")
+                type("Decimals (optional)", "1")
+                type("Min (optional)", "0")
+                type("Max (optional)", "100")
                 click("Add color")
                 type("Series or measure", "peak")
                 click("Add threshold")

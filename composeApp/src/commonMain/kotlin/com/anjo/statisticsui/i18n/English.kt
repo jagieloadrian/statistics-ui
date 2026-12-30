@@ -54,11 +54,13 @@ object English : Strings {
     override val teams = "Teams"
     override val managePeople = "Manage people in Authentik"
     override val signOut = "Sign out"
-    override val preferences = "Preferences"
+    override val profile = "Profile"
+    override val appearance = "Appearance"
+    override val data = "Data"
     override val theme = "Theme"
     override val units = "Units"
     override val startScreen = "Start screen"
-    override val timeZone = "Time zone (optional)"
+    override val timeZone = "Time zone"
     override val timeZoneHelp = "For example Europe/Warsaw. Leave empty to use this device's time zone."
     override val saved = "Saved"
     override val saveDashboard = "Save dashboard"
@@ -144,6 +146,10 @@ object English : Strings {
     override val keepEditing = "Keep editing"
     override val discard = "Discard"
     override val exportImport = "Export / import"
+    override val details = "Details"
+    override val editSource = "Edit source"
+    override val noSources = "No sources yet. Add the first one with New source."
+    override val noDatasets = "No datasets yet. Add the first one with New dataset."
     override val newSource = "New source"
     override val allSources = "All sources"
     override val channel = "Channel"
@@ -209,6 +215,8 @@ object English : Strings {
     override fun unsupportedWidget(type: String) = "Widget type '$type' is not supported yet"
 
     override fun unknownVariable(name: String) = "Unknown variable \$$name"
+
+    override fun optional(label: String) = "$label (optional)"
 
     override fun every(period: String) = "Every $period"
 

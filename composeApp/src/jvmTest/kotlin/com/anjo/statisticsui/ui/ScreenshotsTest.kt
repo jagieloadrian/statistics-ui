@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.unit.Density
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.i18n.English
@@ -78,12 +80,16 @@ private suspend fun shoot(
     backend: FakeBackend,
     content: @Composable () -> Unit,
     language: Strings = English,
+    fontScale: Float = 1f,
     ready: ComposeUiTest.() -> Unit,
 ) = listOf("phone" to PHONE, "desktop" to DESKTOP).forEach { (device, size) ->
     listOf(false, true).forEach { dark ->
         uiTest(size) {
             show(backend, language) {
-                CompositionLocalProvider(LocalPrefs provides Prefs(timeZone = "Europe/Warsaw")) { PreviewTheme(dark, content) }
+                CompositionLocalProvider(
+                    LocalPrefs provides Prefs(timeZone = "Europe/Warsaw"),
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                ) { PreviewTheme(dark, content) }
             }
             ready()
             waitForIdle()
@@ -154,10 +160,23 @@ class ScreenshotsTest :
             val backend = FakeBackend()
             backend.reply("auth/config", AuthConfig())
             backend.reply("me", ann.copy(role = ADMIN))
-            backend.reply("dashboards", listOf("Epidemic runs", "Home Assistant", "Temperature").map { DefinitionSummary(it, it) })
+            val names = listOf("Epidemic runs", "Home Assistant", "Temperature")
+            backend.reply("dashboards", names.map { DefinitionSummary(it.lowercase().replace(' ', '-'), it) })
+            backend.reply("dashboards/temperature", charts)
+            backend.reply("dashboards/home-assistant", charts.copy(widgets = charts.widgets.drop(1)))
+            backend.reply("datasets/climate", Dataset(id = "climate", measures = listOf(Measure("temperature", unit = "°C"))))
+            backend.reply("query", climate, HttpMethod.Post)
+            backend.reply("sources", listOf("pico", "ha", "lab").map { DefinitionSummary(it) })
+            listOf("pico" to "receiving", "ha" to "receiving", "lab" to "silent").forEach { (id, state) ->
+                backend.reply("sources/$id/status", SourceStatus(state))
+            }
 
             // when and then
-            shoot("shell", backend, { NavGraph(rememberNavController()) }) { awaitText("Home Assistant") }
+            shoot("shell", backend, { NavGraph(rememberNavController()) }) {
+                awaitText("Receiving: 2")
+                awaitText("44.75 °C")
+            }
+            shoot("shell-large-text", backend, { NavGraph(rememberNavController()) }, fontScale = 2f) { awaitText("Receiving: 2") }
         }
 
         test("login") {
@@ -203,12 +222,28 @@ class ScreenshotsTest :
                 click("Living room Pico")
                 awaitText("Accepted: 60 last hour, 1440 last day")
             }
+            shoot("sources-list", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }) { awaitText("Waiting for data") }
+            shoot("sources-edit", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }) {
+                awaitText("Waiting for data")
+                click("Living room Pico")
+                click("Edit source")
+                awaitText("Save source")
+            }
+            shoot("dashboard-large-text", backend, { DashboardScreen("charts", rememberNavController()) }, Polish, 2f) {
+                awaitText("Rozdzielczość")
+            }
+            shoot("account-large-text", backend, { AppShell("account", true, true, {}) { AccountScreen() } }, Polish, 2f) {
+                awaitText("Wygląd")
+            }
+            shoot("sources-large-text", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }, Polish, 2f) {
+                awaitText("Czeka na dane")
+            }
             shoot("sources-pl", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }, Polish) {
                 awaitText("Czeka na dane")
                 click("Living room Pico")
                 awaitText("Przyjęte: 60 w ostatniej godzinie, 1440 w ostatniej dobie")
             }
-            shoot("account-pl", backend, { AppShell("account", true, true, {}) { AccountScreen() } }, Polish) { awaitText("Ustawienia") }
+            shoot("account-pl", backend, { AppShell("account", true, true, {}) { AccountScreen() } }, Polish) { awaitText("Wygląd") }
             shoot(
                 "dashboard-pl",
                 backend,
@@ -221,9 +256,9 @@ class ScreenshotsTest :
                 awaitText("Climate")
                 click("Climate")
                 click("temperature, °C")
-                awaitText("Unit")
+                awaitText("Unit (optional)")
             }
-            shoot("account", backend, { AppShell("account", true, true, {}) { AccountScreen() } }) { awaitText("Preferences") }
+            shoot("account", backend, { AppShell("account", true, true, {}) { AccountScreen() } }) { awaitText("Appearance") }
             shoot("editor", backend, { AppShell("dashboard", true, true, {}) { DashboardScreen("charts", rememberNavController()) } }) {
                 waitUntil(timeoutMillis = 5_000) {
                     onAllNodes(hasText("Edit dashboard") or hasContentDescription("Edit dashboard")).fetchSemanticsNodes().isNotEmpty()

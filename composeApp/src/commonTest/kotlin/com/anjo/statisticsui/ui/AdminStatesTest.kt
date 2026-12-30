@@ -177,7 +177,7 @@ class AdminStatesTest :
             // then
             state.datasets shouldBe listOf("weather")
             state.pubsub shouldBe PubSubInfo("nats", "ingest")
-            state.states.toMap() shouldBe mapOf("pico" to "receiving")
+            state.states.mapValues { it.value.state } shouldBe mapOf("pico" to "receiving")
             state.error shouldBe "Unknown source lost"
         }
 

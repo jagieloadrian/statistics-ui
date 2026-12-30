@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.English
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.DefinitionSummary
@@ -112,6 +113,20 @@ class HomeScreenTest :
             }
         }
 
+        test("aFailedPreviewSaysSoAndLeavesTheCardUsable") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.session.signIn("t1", ann)
+                backend.reply("dashboards", dashboards.take(1))
+                show(backend) { HomeScreen(rememberNavController()) }
+
+                // then
+                awaitText(English.widgetError)
+                awaitText("Alpha")
+            }
+        }
+
         test("cancelClosesTheNewDashboardDialog") {
             uiTest {
                 // given
@@ -145,7 +160,7 @@ class HomeScreenTest :
                 click("Account")
 
                 // then
-                awaitText("Preferences")
+                awaitText("Appearance")
             }
         }
     })
