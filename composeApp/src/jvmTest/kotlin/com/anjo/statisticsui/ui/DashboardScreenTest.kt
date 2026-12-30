@@ -105,13 +105,13 @@ class DashboardScreenTest :
 
                 // then
                 awaitText("Temp in Krakow")
-                awaitText("● Krakow · temp")
+                awaitText("Krakow · Temp")
                 awaitText("22.5 °C")
                 awaitText("22.5")
                 awaitText("Widget type 'pie' is not supported yet")
-                awaitText("Bucket: 1h")
+                awaitText("Every 1 h")
                 awaitText("Krakow")
-                awaitText("temp")
+                awaitText("City")
             }
         }
 
@@ -121,11 +121,11 @@ class DashboardScreenTest :
                 val backend = FakeBackend()
                 backend.weather()
                 show(backend) { DashboardScreen("d1", rememberNavController()) }
-                awaitText("city: Krakow")
+                awaitText("Krakow")
                 backend.reply("datasets/weather/dimensions/city/values", listOf(krakow, gdansk))
 
                 // when
-                click("city: Krakow")
+                click("City")
                 awaitText("Gdansk")
                 type("Search", "Gd")
 
@@ -141,8 +141,8 @@ class DashboardScreenTest :
                 awaitText("Temp in Gdansk")
 
                 // when
-                pick("bucket", "1d")
-                click("Last 1h")
+                pick("Resolution", "1 d")
+                click("1 hour")
 
                 // then
                 waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"1d\"" in it.body } }
@@ -169,14 +169,14 @@ class DashboardScreenTest :
                     QueryResult(series = listOf(Series(columns = listOf("ts", "temp"), rows = emptyList()))),
                     HttpMethod.Post,
                 )
-                click("Last 1h")
+                click("1 hour")
 
                 // then
                 awaitText("No data in range")
 
                 // when
                 backend.fail("query", HttpStatusCode.InternalServerError, "Database down", HttpMethod.Post)
-                click("Last 30d")
+                click("30 days")
 
                 // then
                 awaitText("Database down")
@@ -211,6 +211,32 @@ class DashboardScreenTest :
 
                 // then
                 awaitText("No dashboard gone")
+            }
+        }
+
+        test("deletedWidgetComesBackWithUndo") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                backend.reply("dashboards/d1", dashboard.copy(widgets = dashboard.widgets.take(2), canEdit = true))
+                backend.json("dashboards/d1/shares", """{"groups":[]}""")
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Edit dashboard")
+                click("Edit dashboard")
+
+                // when
+                onAllNodesWithContentDescription("Delete")[0].reveal().performClick()
+
+                // then
+                awaitText("Deleted Temp in \$city")
+
+                // when
+                click("Undo")
+
+                // then
+                awaitText("Temp in \$city", substring = true)
+                onAllNodes(hasText("Deleted Temp in \$city")).fetchSemanticsNodes().size shouldBe 0
             }
         }
 
@@ -249,18 +275,18 @@ class DashboardScreenTest :
 
                 // when
                 type("Refresh every (seconds)", "30")
-                pick("Visible to", "groups")
+                pick("Visible to", "Selected teams")
                 click("family")
                 click("Add variable")
-                type("Name", "site", index = 3)
-                pick("Type", "bucket", index = 3)
-                type("Options", "raw, 1m", index = 1)
-                pick("Default", "1m", index = 1)
+                type("Name", "site")
+                pick("Type", "Resolution")
+                type("Options", "raw, 1m")
+                pick("Default", "1 min")
                 click("Add widget")
                 type("Title", "Humidity", index = 1)
-                pick("Type", "gauge", index = 4)
+                pick("Type", "Gauge", index = 1)
                 click("Add measure")
-                pick("Aggregation", "at_max")
+                pick("Aggregation", "At maximum")
                 pick("By measure", "hum")
                 type("Alias", "peak")
                 click("Add filter")

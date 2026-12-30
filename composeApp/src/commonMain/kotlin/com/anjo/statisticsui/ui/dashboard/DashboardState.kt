@@ -36,6 +36,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 const val GROUPS_VISIBILITY = "groups"
+private const val MAX_OPTIONS = 200
 private val SEARCH_DEBOUNCE = 250.milliseconds
 
 class DashboardState(
@@ -51,6 +52,9 @@ class DashboardState(
     var error by mutableStateOf<String?>(null)
         private set
     val results = mutableStateMapOf<String, Result<QueryResult>>()
+    val datasets = mutableStateMapOf<String, Dataset>()
+    var stale by mutableStateOf(false)
+        private set
 
     suspend fun load() =
         reporting({ error = it }) {
@@ -58,11 +62,17 @@ class DashboardState(
             values = initialValues(loaded, api)
             range = initialDuration(loaded)
             dashboard = loaded
+            loadLabels(loaded)
+        }
+
+    private suspend fun loadLabels(current: Dashboard) =
+        current.datasetIds().filter { it !in datasets }.forEach { id ->
+            runSuspendCatching { api.dataset(id) }.onSuccess { datasets[id] = it }
         }
 
     suspend fun runQueries() {
         val current = dashboard?.takeUnless { editing } ?: return
-        results.clear()
+        stale = true
         while (true) {
             val timeRange = TimeRange.last(range)
             coroutineScope {
@@ -70,6 +80,7 @@ class DashboardState(
                     launch { results[widget.id] = runSuspendCatching { api.query(resolve(widget.query, values, timeRange)) } }
                 }
             }
+            stale = false
             delay((current.refreshSeconds ?: break).seconds)
         }
     }
@@ -87,11 +98,15 @@ class DashboardState(
         values = initialValues(saved, api) + stillDeclared
         dashboard = saved
         editing = false
+        loadLabels(saved)
     }
 }
 
+private fun Dashboard.datasetIds() =
+    (widgets.map { it.query.dataset } + variables.mapNotNull { it.dataset }).filter { it.isNotBlank() }.toSet()
+
 class DashboardEditorState(
-    initial: Dashboard,
+    private val initial: Dashboard,
     ownTeams: List<String>,
     private val api: PlatformApi,
     private val scope: CoroutineScope,
@@ -106,22 +121,25 @@ class DashboardEditorState(
         private set
     var shared by mutableStateOf(emptySet<String>())
         private set
+    private var savedShares by mutableStateOf(emptySet<String>())
+    var removed by mutableStateOf<Pair<Int, Widget>?>(null)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     val shown = ShownErrors()
 
     val errors: FieldErrors get() = shown.of(dashboardErrors(dashboard))
+    val changed get() = dashboard != initial || shared != savedShares
 
     val referencedDatasets: Set<String>
         get() =
-            (dashboard.widgets.map { it.query.dataset } + dashboard.variables.mapNotNull { it.dataset })
-                .filter { it.isNotBlank() }
-                .toSet()
+            dashboard.datasetIds()
 
     suspend fun load() =
         reporting({ error = it }) {
             launch { datasetIds = api.list(Kind.DATASETS).map { it.id } }
-            shared = api.shares(dashboard.id).toSet()
+            savedShares = api.shares(dashboard.id).toSet()
+            shared = savedShares
             teams = teams + shared
         }
 
@@ -146,7 +164,14 @@ class DashboardEditorState(
         expandedWidget = to
     }
 
+    fun restoreWidget() {
+        val (index, widget) = removed ?: return
+        setWidgets(dashboard.widgets.toMutableList().apply { add(index.coerceAtMost(size), widget) })
+        removed = null
+    }
+
     fun removeWidget(index: Int) {
+        removed = index to dashboard.widgets[index]
         setWidgets(dashboard.widgets.filterIndexed { i, _ -> i != index })
         expandedWidget = null
     }
@@ -217,7 +242,15 @@ class DimensionPickerState(
     suspend fun loadOptions() {
         if (!open) return
         delay(SEARCH_DEBOUNCE)
-        options = runSuspendCatching { api.dimensionValues(variable.dataset.orEmpty(), variable.dimension.orEmpty(), search) }
+        options =
+            runSuspendCatching {
+                api.dimensionValues(
+                    variable.dataset.orEmpty(),
+                    variable.dimension.orEmpty(),
+                    search,
+                    limit = MAX_OPTIONS,
+                )
+            }
     }
 }
 

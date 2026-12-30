@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Dimension
@@ -31,14 +33,17 @@ import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.ui.common.ConfirmButton
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
+import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
+import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.isCompact
+import com.anjo.statisticsui.ui.common.joinWords
 import com.anjo.statisticsui.ui.common.screenPadding
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
@@ -47,22 +52,19 @@ private val MEASURE_TYPES = listOf("number", "boolean", "text")
 private val LIST_WIDTH = 260.dp
 
 @Composable
-fun DatasetsScreen(
-    navController: NavHostController,
-    state: DatasetsState = rememberDatasetsState(),
-) {
+fun DatasetsScreen(state: DatasetsState = rememberDatasetsState()) {
     LaunchedEffect(Unit) { state.reload() }
 
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader("Datasets", navController)
+        ScreenHeader(strings.datasets)
         ErrorText(state.error)
         AdminListDetail(
             items = state.datasets,
             selectedId = state.selectedId,
             onSelect = state::select,
             onNew = state::startNew,
-            newText = "New dataset",
-            backText = "All datasets",
+            newText = strings.newDataset,
+            backText = strings.allDatasets,
             onBack = state::close,
             detail =
                 state.selected?.let { dataset ->
@@ -88,61 +90,70 @@ private fun DatasetForm(
 ) {
     val dataset = form.dataset
     val errors = form.errors
+    GuardUnsaved(form.changed)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Field("ID", dataset.id, enabled = isNew, error = errors["id"], onBlur = { form.shown.leave("id") }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Field(strings.id, dataset.id, enabled = isNew, error = errors["id"], onBlur = { form.shown.leave("id") }) {
                 form.dataset = dataset.copy(id = it)
             }
-            Field("Label", dataset.label.orEmpty()) { form.dataset = dataset.copy(label = it.ifBlank { null }) }
+            Field(strings.label, dataset.label.orEmpty()) { form.dataset = dataset.copy(label = it.ifBlank { null }) }
         }
 
         ListEditor(
-            "Measures",
-            "Add measure",
+            strings.measures,
+            strings.addMeasure,
             dataset.measures,
             { form.dataset = dataset.copy(measures = it) },
             { Measure("") },
+            { listOfNotNull(it.name, it.label, it.unit).joinWords() },
         ) { measure, set ->
-            Field("Name", measure.name, Modifier.weight(1f)) { set(measure.copy(name = it)) }
-            Picker("Type", measure.type, MEASURE_TYPES) { set(measure.copy(type = it)) }
-            Field("Unit", measure.unit.orEmpty(), Modifier.weight(1f)) { set(measure.copy(unit = it.ifBlank { null })) }
-            Field("Label", measure.label.orEmpty(), Modifier.weight(1f)) { set(measure.copy(label = it.ifBlank { null })) }
+            Field(strings.name, measure.name, Modifier.weight(1f)) { set(measure.copy(name = it)) }
+            Picker(strings.type, measure.type, MEASURE_TYPES, text = ::optionName) { set(measure.copy(type = it)) }
+            Field(strings.unit, measure.unit.orEmpty(), Modifier.weight(1f)) { set(measure.copy(unit = it.ifBlank { null })) }
+            Field(strings.label, measure.label.orEmpty(), Modifier.weight(1f)) { set(measure.copy(label = it.ifBlank { null })) }
         }
 
         ListEditor(
-            "Dimensions",
-            "Add dimension",
+            strings.dimensions,
+            strings.addDimension,
             dataset.dimensions,
             { form.dataset = dataset.copy(dimensions = it) },
             { Dimension("") },
+            { listOfNotNull(it.name, it.label).joinWords() },
         ) { dimension, set ->
-            Field("Name", dimension.name, Modifier.weight(1f)) { set(dimension.copy(name = it)) }
-            Field("Label", dimension.label.orEmpty(), Modifier.weight(1f)) { set(dimension.copy(label = it.ifBlank { null })) }
+            Field(strings.name, dimension.name, Modifier.weight(1f)) { set(dimension.copy(name = it)) }
+            Field(strings.label, dimension.label.orEmpty(), Modifier.weight(1f)) { set(dimension.copy(label = it.ifBlank { null })) }
         }
 
-        ListEditor("Calculated measures", "Add calculated measure", form.calculated, {
+        ListEditor(strings.calculatedMeasures, strings.addCalculatedMeasure, form.calculated, {
             form.calculated = it
-        }, { "" to "" }) { (name, expression), set ->
-            Field("Name", name, Modifier.weight(1f)) { set(it to expression) }
-            Field("Expression", expression, Modifier.weight(3f), help = "For example (recovered + dead) / population") { set(name to it) }
+        }, { "" to "" }, { (name, expression) -> if (name.isBlank()) expression else "$name = $expression" }) { (name, expression), set ->
+            Field(strings.name, name, Modifier.weight(1f)) { set(it to expression) }
+            Field(strings.expression, expression, Modifier.weight(3f), help = strings.expressionHelp) { set(name to it) }
         }
 
         ErrorText(errors["names"])
         Field(
-            "Retention in days",
+            strings.retention,
             form.retention,
-            Modifier.padding(top = SMALL_MEDIUM_PADDING),
+            Modifier.padding(top = SPACE_16),
             keyboardType = KeyboardType.Number,
-            help = "Leave empty to keep records forever",
+            help = strings.retentionHelp,
             error = errors["retention"],
             onBlur = { form.shown.leave("retention") },
         ) {
             form.retention = it
         }
 
-        Row(Modifier.padding(top = SMALL_MEDIUM_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Button(onClick = { form.save(onSave) }) { Text("Save dataset") }
-            if (!isNew) ConfirmButton("Delete dataset", "Click again: deletes the dataset and all its records") { form.delete(onDelete) }
+        Row(Modifier.padding(top = SPACE_16), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Button(onClick = { form.save(onSave) }) { Text(strings.saveDataset) }
+            if (!isNew) {
+                ConfirmButton(
+                    strings.deleteDataset,
+                    strings.deleteDatasetHelp,
+                    strings.delete,
+                ) { form.delete(onDelete) }
+            }
             form.retry?.let { (label, run) -> OutlinedButton(onClick = { form.runRetry(run) }) { Text(label) } }
         }
         ErrorText(form.error)
@@ -158,26 +169,27 @@ fun AdminListDetail(
     newText: String,
     backText: String,
     onBack: () -> Unit,
-    badge: @Composable (String) -> Unit = {},
+    status: @Composable (String) -> Unit = {},
     detail: (@Composable () -> Unit)?,
 ) {
     val compact = isCompact()
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+    val guard = LocalLeaveGuard.current
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
         if (!compact || detail == null) {
             AdminList(
                 items,
                 selectedId,
-                onSelect,
-                onNew,
+                { id -> guard.leave { onSelect(id) } },
+                { guard.leave(onNew) },
                 newText,
-                badge,
+                status,
                 if (compact) Modifier.fillMaxWidth() else Modifier.width(LIST_WIDTH),
             )
         }
         if (detail != null) {
             Column {
                 if (compact) {
-                    TextButton(onClick = onBack) {
+                    TextButton(onClick = { guard.leave(onBack) }) {
                         Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = null)
                         Text(backText)
                     }
@@ -195,7 +207,7 @@ private fun AdminList(
     onSelect: (String) -> Unit,
     onNew: () -> Unit,
     newText: String,
-    badge: @Composable (String) -> Unit,
+    status: @Composable (String) -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
@@ -203,13 +215,17 @@ private fun AdminList(
             Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
             Text(newText)
         }
-        Spacer(Modifier.padding(top = SMALL_PADDING))
+        Spacer(Modifier.padding(top = SPACE_8))
         items.forEach { item ->
             NavigationDrawerItem(
-                label = { Text(item.label?.ifBlank { null } ?: item.id) },
+                label = {
+                    Column {
+                        Text(item.label?.ifBlank { null } ?: item.id, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        status(item.id)
+                    }
+                },
                 selected = item.id == selectedId,
                 onClick = { onSelect(item.id) },
-                badge = { badge(item.id) },
             )
         }
     }

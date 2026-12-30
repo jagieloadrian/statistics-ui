@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,12 +28,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.CHANNEL_TYPES
 import com.anjo.statisticsui.model.Channel
 import com.anjo.statisticsui.model.MapRow
@@ -46,42 +52,39 @@ import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ConfirmButton
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
+import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.SectionTitle
-import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
+import com.anjo.statisticsui.ui.common.windowWidth
+import com.anjo.statisticsui.ui.dashboard.displayZone
+import com.anjo.statisticsui.ui.dashboard.shortTime
 import com.anjo.statisticsui.ui.theme.PreviewTheme
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.success
 import com.anjo.statisticsui.ui.theme.warning
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Refresh
 
 @Composable
-fun SourcesScreen(
-    navController: NavHostController,
-    state: SourcesState = rememberSourcesState(),
-) {
+fun SourcesScreen(state: SourcesState = rememberSourcesState()) {
     LaunchedEffect(Unit) { state.reload() }
 
     Box(Modifier.fillMaxSize()) {
-        SourcesContent(state, navController)
+        SourcesContent(state)
         SnackbarHost(state.snackbar, Modifier.align(Alignment.BottomCenter))
     }
     if (state.bundleOpen) BundleDialog(onDismiss = state::closeBundle)
 }
 
 @Composable
-private fun SourcesContent(
-    state: SourcesState,
-    navController: NavHostController,
-) {
+private fun SourcesContent(state: SourcesState) {
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader("Sources", navController) {
-            OutlinedButton(onClick = { state.bundleOpen = true }) { Text("Export / import") }
+        ScreenHeader(strings.sources) {
+            OutlinedButton(onClick = { state.bundleOpen = true }) { Text(strings.exportImport) }
         }
         ErrorText(state.error)
         AdminListDetail(
@@ -89,10 +92,10 @@ private fun SourcesContent(
             selectedId = state.selectedId,
             onSelect = state::select,
             onNew = state::startNew,
-            newText = "New source",
-            backText = "All sources",
+            newText = strings.newSource,
+            backText = strings.allSources,
             onBack = state::close,
-            badge = { id -> state.states[id]?.let { StateChip(it) } },
+            status = { id -> state.states[id]?.let { StateChip(it) } },
             detail =
                 state.selected?.let { source ->
                     {
@@ -119,53 +122,76 @@ private fun SourceForm(
 ) {
     val source = form.source
     val errors = form.errors
+    var asJson by remember { mutableStateOf(false) }
+    GuardUnsaved(form.changed)
     val fields: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
+            ) {
                 Field(
-                    "ID",
+                    strings.id,
                     source.id,
                     enabled = form.isNew,
                     error = errors["id"],
                     onBlur = { form.shown.leave("id") },
                 ) { form.edit(source.copy(id = it)) }
-                Field("Label", source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
+                Field(strings.label, source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                Picker("Dataset", source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
-                Picker("Channel", source.channel.type, CHANNEL_TYPES) { form.edit(source.copy(channel = Channel(it))) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
+            ) {
+                Picker(strings.dataset, source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
+                Picker(
+                    strings.channel,
+                    source.channel.type,
+                    CHANNEL_TYPES,
+                    text = ::optionName,
+                ) { form.edit(source.copy(channel = Channel(it))) }
                 Field(
-                    "Rate limit per second",
+                    strings.rateLimit,
                     form.rate,
                     keyboardType = KeyboardType.Decimal,
                     error = errors["rate"],
                     onBlur = { form.shown.leave("rate") },
                 ) { form.rate = it }
             }
-            ErrorText(errors["dataset"]?.let { "Dataset: $it" })
-            ErrorText(errors["channel"]?.let { "Channel: $it" })
+            ErrorText(errors["dataset"]?.let { "${strings.dataset}: $it" })
+            ErrorText(errors["channel"]?.let { "${strings.channel}: $it" })
             Text(
                 source.ingestAddress(pubsub),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            ListEditor("Mapping (first rule)", "Add field", form.rows, form::editRows, { MapRow() }) { row, set -> MappingRow(row, set) }
+            ListEditor(
+                strings.mapping,
+                strings.addField,
+                form.rows,
+                form::editRows,
+                { MapRow() },
+                ::mappingSummary,
+            ) { row, set -> MappingRow(row, set) }
 
-            SectionTitle("Advanced: full mapping JSON")
-            Field(
-                "Mapping JSON",
-                form.mappingJson,
-                Modifier.fillMaxWidth().height(220.dp),
-                singleLine = false,
-                error = errors["mapping"],
-                onBlur = { form.shown.leave("mapping") },
-            ) { form.mappingJson = it }
-            TextButton(onClick = form::applyJson) { Text("Apply JSON") }
+            if (asJson || errors["mapping"] != null) {
+                Field(
+                    strings.mappingJson,
+                    form.mappingJson,
+                    Modifier.fillMaxWidth().height(220.dp),
+                    singleLine = false,
+                    error = errors["mapping"],
+                    onBlur = { form.shown.leave("mapping") },
+                ) { form.mappingJson = it }
+                TextButton(onClick = form::applyJson) { Text(strings.applyJson) }
+            } else {
+                TextButton(onClick = { asJson = true }) { Text(strings.editAsJson) }
+            }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                Button(onClick = { form.save(onSaved) }) { Text("Save source") }
-                if (!form.isNew) OutlinedButton(onClick = onDelete) { Text("Delete source") }
+            Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+                Button(onClick = { form.save(onSaved) }) { Text(strings.saveSource) }
+                if (!form.isNew) OutlinedButton(onClick = onDelete) { Text(strings.deleteSource) }
             }
             ErrorText(form.error)
         }
@@ -174,13 +200,13 @@ private fun SourceForm(
         if (!form.isNew) SourceOps(source, mapping = form::mapping, onPause = { paused -> form.setPaused(paused, onSaved) }, modifier)
     }
 
-    if (isCompact()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+    if (windowWidth() < TWO_PANES_MIN_WIDTH) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SPACE_24)) {
             fields(Modifier)
             ops(Modifier)
         }
     } else {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
             fields(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
             ops(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
         }
@@ -192,13 +218,13 @@ private fun RowScope.MappingRow(
     row: MapRow,
     set: (MapRow) -> Unit,
 ) {
-    Field("Target", row.target, Modifier.weight(1f)) { set(row.copy(target = it)) }
-    Field("Path", row.path, Modifier.weight(1.5f)) { set(row.copy(path = it)) }
-    CheckboxField("Dimension", row.dim) { set(row.copy(dim = it)) }
+    Field(strings.target, row.target, Modifier.weight(1f)) { set(row.copy(target = it)) }
+    Field(strings.path, row.path, Modifier.weight(1.5f)) { set(row.copy(path = it)) }
+    CheckboxField(strings.dimension, row.dim) { set(row.copy(dim = it)) }
     if (!row.dim) {
-        CheckboxField("Required", row.required) { set(row.copy(required = it)) }
-        Field("Min", row.min, Modifier.width(NUMBER_WIDTH)) { set(row.copy(min = it)) }
-        Field("Max", row.max, Modifier.width(NUMBER_WIDTH)) { set(row.copy(max = it)) }
+        CheckboxField(strings.required, row.required) { set(row.copy(required = it)) }
+        Field(strings.min, row.min, Modifier.width(NUMBER_WIDTH)) { set(row.copy(min = it)) }
+        Field(strings.max, row.max, Modifier.width(NUMBER_WIDTH)) { set(row.copy(max = it)) }
     }
 }
 
@@ -211,35 +237,39 @@ private fun SourceOps(
     ops: SourceOpsState = rememberSourceOpsState(source.id),
 ) {
     LaunchedEffect(source) { ops.refresh() }
+    val zone = displayZone()
+    val clipboard = LocalClipboardManager.current
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Text(
-                "Status",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Text("Paused", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            SectionTitle(strings.status, Modifier.weight(1f))
+            Text(strings.paused, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Switch(checked = source.paused, onCheckedChange = onPause)
             IconButton(onClick = ops::refresh) {
-                Icon(MaterialSymbols.Rounded.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    MaterialSymbols.Rounded.Refresh,
+                    contentDescription = strings.refresh,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         ops.status?.let { status ->
             StateChip(status.state)
-            Text("Last record: ${status.lastRecordAt ?: "never"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Accepted: ${status.accepted.hour} last hour, ${status.accepted.day} last day",
+                strings.lastRecord(status.lastRecordAt?.shortTime(zone) ?: strings.never),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Rejected: ${status.rejected.hour} last hour, ${status.rejected.day} last day",
+                strings.accepted(status.accepted.hour, status.accepted.day),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                strings.rejected(status.rejected.hour, status.rejected.day),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             status.rejections.forEach { rejection ->
                 Text(
-                    "${rejection.at}  ${rejection.reason}",
+                    "${rejection.at.shortTime(zone)}  ${rejection.reason}",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -253,24 +283,27 @@ private fun SourceOps(
             }
         }
 
-        Text("Credential", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        ConfirmButton("Rotate credential", "Click again: the current token stops working", ops::rotateCredential)
+        SectionTitle(strings.token)
+        ConfirmButton(strings.newToken, strings.newTokenHelp, strings.createToken, ops::rotateCredential)
         ops.token?.let {
-            Text("New token, shown only once — copy it now:", color = MaterialTheme.colorScheme.warning)
-            SelectionContainer { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+            Text(strings.copyToken, color = MaterialTheme.colorScheme.warning)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SelectionContainer(Modifier.weight(1f)) { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+                TextButton(onClick = { clipboard.setText(AnnotatedString(it)) }) { Text(strings.copy) }
+            }
         }
 
-        Text("Test mapping", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        SectionTitle(strings.testMapping)
         Field(
-            "Sample payload (JSON)",
+            strings.samplePayload,
             ops.sample,
             Modifier.fillMaxWidth().height(160.dp),
             singleLine = false,
             error = ops.sampleError,
         ) { ops.sample = it }
-        Button(onClick = { ops.testMapping(mapping) }) { Text("Test mapping") }
+        OutlinedButton(onClick = { ops.testMapping(mapping) }) { Text(strings.testMapping) }
         ops.test?.let { test ->
-            Text("${test.records.size} record(s)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(strings.records(test.records.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
             test.records.forEach {
                 SelectionContainer {
                     Text(it.toString(), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
@@ -289,11 +322,11 @@ private fun BundleDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Export / import") },
+        title = { Text(strings.exportImport) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
                 Field(
-                    "Bundle JSON",
+                    strings.bundleJson,
                     bundle.text,
                     Modifier.fillMaxWidth().height(360.dp),
                     singleLine = false,
@@ -302,9 +335,9 @@ private fun BundleDialog(
                 bundle.result?.let { result ->
                     Text(
                         if (result.errors.isEmpty()) {
-                            "Imported: ${result.created} created, ${result.updated} updated"
+                            strings.imported(result.created, result.updated)
                         } else {
-                            "Nothing imported (${result.errors.size} errors):"
+                            strings.nothingImported(result.errors.size)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -314,12 +347,12 @@ private fun BundleDialog(
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                OutlinedButton(onClick = bundle::export) { Text("Export") }
-                Button(onClick = bundle::import) { Text("Import") }
+            Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+                OutlinedButton(onClick = bundle::export) { Text(strings.exportBundle) }
+                Button(onClick = bundle::import) { Text(strings.importBundle) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
     )
 }
 
@@ -333,31 +366,35 @@ private fun StateChip(state: String) {
             "erroring" -> colors.error
             else -> colors.onSurfaceVariant
         }
-    Surface(shape = RoundedCornerShape(SMALL_PADDING), color = colors.surfaceContainerHighest) {
+    Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHighest) {
         Text(
-            state,
+            optionName(state),
             color = color,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = SMALL_PADDING, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = SPACE_8, vertical = 2.dp),
         )
     }
 }
 
 private val NUMBER_WIDTH = 120.dp
+private val TWO_PANES_MIN_WIDTH = 1200.dp
+
+private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else strings.mappedFrom(row.target, row.path)
 
 @Composable
 private fun MappingRowsPreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Column(Modifier.padding(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             ListEditor(
-                "Mapping (first rule)",
-                "Add field",
+                strings.mapping,
+                strings.addField,
                 listOf(
                     MapRow("device", dim = true, path = "deviceId"),
                     MapRow("temperature", path = "vals.temperature", min = "-40", max = "85"),
                 ),
                 {},
                 { MapRow() },
+                ::mappingSummary,
             ) { row, set -> MappingRow(row, set) }
         }
     }

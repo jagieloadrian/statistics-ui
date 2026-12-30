@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.Query
@@ -40,17 +42,21 @@ import com.anjo.statisticsui.model.teamName
 import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
+import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
+import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.common.NumberField
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.SectionTitle
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.common.joinWords
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_downward
 import com.composables.icons.materialsymbols.rounded.Arrow_upward
 import com.composables.icons.materialsymbols.rounded.Delete
+import kotlin.time.Duration
 
 private val WIDGET_TYPES = listOf("line", "area", "bar", "stat", "gauge", "table")
 private val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1h", "6h", "1d")
@@ -69,64 +75,80 @@ fun DashboardEditor(
     LaunchedEffect(state) { state.load() }
     val referenced = state.referencedDatasets
     LaunchedEffect(referenced) { state.loadDatasets(referenced) }
-    val dashboard = state.dashboard
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        DashboardSettings(state)
-        ListEditor(
-            "Variables",
-            "Add variable",
-            dashboard.variables,
-            { state.dashboard = dashboard.copy(variables = it) },
-            { Variable("", "dimension") },
-        ) { variable, set ->
-            VariableRow(variable, state.datasetIds, state.datasets, set)
-        }
-        ErrorText(state.errors["variables"])
-
-        SectionTitle("Widgets")
-        dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
-        ErrorText(state.errors["widgets"])
-        TextButton(onClick = state::addWidget) {
-            Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-            Text("Add widget")
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Button(onClick = { state.save(onSave) }) { Text("Save dashboard") }
-            TextButton(onClick = onCancel) { Text("Cancel") }
-        }
+    val guard = LocalLeaveGuard.current
+    GuardUnsaved(state.changed)
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(SPACE_8),
+        ) { EditorFields(state) }
+        HorizontalDivider()
         ErrorText(state.error)
+        state.removed?.let { (_, widget) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(strings.deleted(widget.title.ifBlank { widget.id }), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = state::restoreWidget) { Text(strings.undo) }
+            }
+        }
+        Row(Modifier.padding(top = SPACE_8), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Button(onClick = { state.save(onSave) }) { Text(strings.saveDashboard) }
+            TextButton(onClick = { guard.leave(onCancel) }) { Text(strings.cancel) }
+        }
+    }
+}
+
+@Composable
+private fun EditorFields(state: DashboardEditorState) {
+    val dashboard = state.dashboard
+    DashboardSettings(state)
+    ListEditor(
+        strings.variables,
+        strings.addVariable,
+        dashboard.variables,
+        { state.dashboard = dashboard.copy(variables = it) },
+        { Variable("", "dimension") },
+        { listOf(it.name, optionName(it.type)).joinWords() },
+    ) { variable, set ->
+        VariableRow(variable, state.datasetIds, state.datasets, set)
+    }
+    ErrorText(state.errors["variables"])
+
+    SectionTitle(strings.widgets)
+    dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
+    ErrorText(state.errors["widgets"])
+    TextButton(onClick = state::addWidget) {
+        Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
+        Text(strings.addWidget)
     }
 }
 
 @Composable
 private fun DashboardSettings(state: DashboardEditorState) {
     val dashboard = state.dashboard
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        Field("Title", dashboard.title) { state.dashboard = dashboard.copy(title = it) }
-        Field(
-            "Default range",
-            dashboard.defaultRange?.last.orEmpty(),
-            help = "ISO-8601 duration, for example P1D",
-        ) {
-            state.dashboard = dashboard.copy(defaultRange = it.trim().ifBlank { null }?.let(::RelativeRange))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        Field(strings.title, dashboard.title) { state.dashboard = dashboard.copy(title = it) }
+        RangePicker(strings.defaultRange, dashboard.defaultRange?.last) {
+            state.dashboard = dashboard.copy(defaultRange = it?.let(::RelativeRange))
         }
         NumberField(
-            "Refresh every (seconds)",
+            strings.refreshEvery,
             dashboard.refreshSeconds?.toDouble(),
-            help = "Leave empty to turn off",
+            help = strings.emptyTurnsOff,
             error = state.errors["refresh"],
             onBlur = { state.shown.leave("refresh") },
         ) {
             state.dashboard = dashboard.copy(refreshSeconds = it?.toInt())
         }
-        Picker("Visible to", dashboard.visibility, VISIBILITIES) { state.dashboard = dashboard.copy(visibility = it) }
+        Picker(strings.visibleTo, dashboard.visibility, VISIBILITIES, text = ::optionName) {
+            state.dashboard =
+                dashboard.copy(visibility = it)
+        }
     }
     if (dashboard.visibility == GROUPS_VISIBILITY) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Text(
-                if (state.teams.isEmpty()) "You have no teams. An admin adds them in Authentik." else "Shared with",
+                if (state.teams.isEmpty()) strings.noTeams else strings.sharedWith,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterVertically),
             )
@@ -148,28 +170,31 @@ private fun RowScope.VariableRow(
     datasets: Map<String, Dataset>,
     set: (Variable) -> Unit,
 ) {
-    Field("Name", variable.name, Modifier.weight(1f)) { set(variable.copy(name = it)) }
-    Picker("Type", variable.type, VARIABLE_TYPES) { set(variable.copy(type = it)) }
+    Field(strings.name, variable.name, Modifier.weight(1f)) { set(variable.copy(name = it)) }
+    Picker(strings.type, variable.type, VARIABLE_TYPES, text = ::optionName) { set(variable.copy(type = it)) }
     when (variable.type) {
         "dimension" -> {
-            Picker("Dataset", variable.dataset.orEmpty(), datasetIds) { set(variable.copy(dataset = it, dimension = null)) }
-            Picker("Dimension", variable.dimension.orEmpty(), datasets[variable.dataset]?.dimensions?.map { it.name }.orEmpty()) {
+            Picker(strings.dataset, variable.dataset.orEmpty(), datasetIds) { set(variable.copy(dataset = it, dimension = null)) }
+            Picker(strings.dimension, variable.dimension.orEmpty(), datasets[variable.dataset]?.dimensions?.map { it.name }.orEmpty()) {
                 set(variable.copy(dimension = it))
             }
-            CheckboxField("Multiple values", variable.multi) { set(variable.copy(multi = it)) }
+            CheckboxField(strings.multipleValues, variable.multi) { set(variable.copy(multi = it)) }
         }
 
         "timeRange" -> {
-            Field("Default range", variable.default.orEmpty(), Modifier.weight(1f), help = "For example P7D") {
-                set(variable.copy(default = it.trim().ifBlank { null }))
-            }
+            RangePicker(strings.defaultRange, variable.default) { set(variable.copy(default = it)) }
         }
 
         "bucket" -> {
-            CsvField("Options", variable.options, Modifier.weight(2f), help = "Comma-separated, for example raw, 1m, 1h") {
+            CsvField(strings.options, variable.options, Modifier.weight(2f), help = strings.resolutionsHelp) {
                 set(variable.copy(options = it))
             }
-            Picker("Default", variable.default.orEmpty(), variable.options) { set(variable.copy(default = it)) }
+            Picker(
+                strings.defaultValue,
+                variable.default.orEmpty(),
+                variable.options,
+                text = ::bucketText,
+            ) { set(variable.copy(default = it)) }
         }
     }
 }
@@ -183,20 +208,27 @@ private fun WidgetEntry(
     val widgets = state.dashboard.widgets
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { state.toggleWidget(index) }, modifier = Modifier.weight(1f)) {
-            Text("${widget.title.ifBlank { widget.id }} · ${widget.type} · ${widget.w}×${widget.h}", modifier = Modifier.fillMaxWidth())
+            Text(
+                "${widget.title.ifBlank { widget.id }} · ${optionName(widget.type)} · ${widget.w}×${widget.h}",
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         IconButton(enabled = index > 0, onClick = { state.moveWidget(index, index - 1) }) {
-            Icon(MaterialSymbols.Rounded.Arrow_upward, contentDescription = "Move up", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                MaterialSymbols.Rounded.Arrow_upward,
+                contentDescription = strings.moveUp,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         IconButton(enabled = index < widgets.lastIndex, onClick = { state.moveWidget(index, index + 1) }) {
             Icon(
                 MaterialSymbols.Rounded.Arrow_downward,
-                contentDescription = "Move down",
+                contentDescription = strings.moveDown,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         IconButton(onClick = { state.removeWidget(index) }) {
-            Icon(MaterialSymbols.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(MaterialSymbols.Rounded.Delete, contentDescription = strings.delete, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (state.expandedWidget == index) {
@@ -224,49 +256,56 @@ private fun WidgetForm(
 
     fun setOptions(options: WidgetOptions) = onChange(w.copy(options = options))
 
-    Column(Modifier.padding(start = MEDIUM_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Field("Title", w.title, help = "Can include \$variable") { onChange(w.copy(title = it)) }
-            Picker("Type", w.type, WIDGET_TYPES) { onChange(w.copy(type = it)) }
-            Picker("Width", w.w.toString(), SIZES) { onChange(w.copy(w = it.toInt())) }
-            Picker("Height", w.h.toString(), SIZES) { onChange(w.copy(h = it.toInt())) }
+    Column(Modifier.padding(start = SPACE_24), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Field(strings.title, w.title, help = strings.variableHelp) { onChange(w.copy(title = it)) }
+            Picker(strings.type, w.type, WIDGET_TYPES, text = ::optionName) { onChange(w.copy(type = it)) }
+            Picker(strings.width, w.w.toString(), SIZES) { onChange(w.copy(w = it.toInt())) }
+            Picker(strings.height, w.h.toString(), SIZES) { onChange(w.copy(h = it.toInt())) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Picker("Dataset", q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
-            Picker("Bucket", q.bucket, BUCKETS + variables.filter { it.type == "bucket" }.map { "$" + it.name }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Picker(strings.dataset, q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
+            Picker(
+                strings.resolution,
+                q.bucket,
+                BUCKETS + variables.filter { it.type == "bucket" }.map { "$" + it.name },
+                text = ::bucketText,
+            ) {
                 setQuery(q.copy(bucket = it))
             }
-            NumberField("Max points", q.maxPoints.toDouble(), help = "Used by the auto bucket") {
+            NumberField(strings.maxPoints, q.maxPoints.toDouble(), help = strings.maxPointsHelp) {
                 it?.let { n -> setQuery(q.copy(maxPoints = n.toInt())) }
             }
         }
 
         ListEditor(
-            "Measures",
-            "Add measure",
+            strings.measures,
+            strings.addMeasure,
             q.measures,
             { setQuery(q.copy(measures = it)) },
             { QueryMeasure(measures.firstOrNull().orEmpty()) },
+            { listOfNotNull(it.agg?.let(::optionName), it.field, it.alias?.let { alias -> strings.named(alias) }).joinToString(" ") },
         ) { m, set ->
-            Picker("Field", m.field, fields) { set(m.copy(field = it)) }
-            Picker("Aggregation", m.agg.orEmpty(), AGGS) { set(m.copy(agg = it.ifBlank { null })) }
+            Picker(strings.field, m.field, fields) { set(m.copy(field = it)) }
+            Picker(strings.aggregation, m.agg.orEmpty(), AGGS, text = ::optionName) { set(m.copy(agg = it.ifBlank { null })) }
             if (m.agg == "at_max" || m.agg == "at_min") {
-                Picker("By measure", m.by.orEmpty(), measures) { set(m.copy(by = it)) }
+                Picker(strings.byMeasure, m.by.orEmpty(), measures) { set(m.copy(by = it)) }
             }
-            Field("Alias", m.alias.orEmpty(), Modifier.weight(1f)) { set(m.copy(alias = it.trim().ifBlank { null })) }
+            Field(strings.alias, m.alias.orEmpty(), Modifier.weight(1f)) { set(m.copy(alias = it.trim().ifBlank { null })) }
         }
         ListEditor(
-            "Filter",
-            "Add filter",
+            strings.filter,
+            strings.addFilter,
             q.filter.toList(),
             { setQuery(q.copy(filter = it.toMap())) },
             { dims.firstOrNull { it !in q.filter }.orEmpty() to emptyList() },
+            { (dim, allowed) -> "$dim: ${allowed.joinToString()}" },
         ) { (dim, allowed), set ->
-            Picker("Dimension", dim, dims) { set(it to allowed) }
-            CsvField("Values", allowed, Modifier.weight(1f), help = "Comma-separated, can include \$variable") { set(dim to it) }
+            Picker(strings.dimension, dim, dims) { set(it to allowed) }
+            CsvField(strings.values, allowed, Modifier.weight(1f), help = strings.valuesHelp) { set(dim to it) }
         }
-        Text("Group by", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        SectionTitle(strings.groupBy)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             dims.forEach { dim ->
                 val on = dim in q.groupBy
                 FilterChip(
@@ -277,31 +316,43 @@ private fun WidgetForm(
             }
         }
 
-        Text("Options", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Picker("X axis", o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
-            Field("Unit", o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
-            NumberField("Decimals", o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
-            NumberField("Min", o.min) { setOptions(o.copy(min = it)) }
-            NumberField("Max", o.max) { setOptions(o.copy(max = it)) }
+        SectionTitle(strings.options)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Picker(strings.xAxis, o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
+            Field(strings.unit, o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
+            NumberField(strings.decimals, o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
+            NumberField(strings.min, o.min) { setOptions(o.copy(min = it)) }
+            NumberField(strings.max, o.max) { setOptions(o.copy(max = it)) }
         }
-        ListEditor("Colors", "Add color", o.colors.toList(), {
+        ListEditor(strings.colors, strings.addColor, o.colors.toList(), {
             setOptions(o.copy(colors = it.toMap()))
-        }, { "" to "#4DD0E1" }) { (name, color), set ->
-            Field("Series or measure", name, Modifier.weight(1f)) { set(it to color) }
-            Field("Color", color, Modifier.weight(1f), help = "#RRGGBB") { set(name to it) }
+        }, { "" to "#4DD0E1" }, { (name, color) -> "$name $color".trim() }) { (name, color), set ->
+            Field(strings.seriesOrMeasure, name, Modifier.weight(1f)) { set(it to color) }
+            Field(strings.color, color, Modifier.weight(1f), help = "#RRGGBB") { set(name to it) }
         }
         ListEditor(
-            "Thresholds",
-            "Add threshold",
+            strings.thresholds,
+            strings.addThreshold,
             o.thresholds,
             { setOptions(o.copy(thresholds = it)) },
             { Threshold(0.0, "#EF5350") },
+            { "${formatNumber(it.value)}: ${it.color}" },
         ) { t, set ->
-            NumberField("From value", t.value, Modifier.weight(1f)) { it?.let { v -> set(t.copy(value = v)) } }
-            Field("Color", t.color, Modifier.weight(1f), help = "#RRGGBB") { set(t.copy(color = it)) }
+            NumberField(strings.fromValue, t.value, Modifier.weight(1f)) { it?.let { v -> set(t.copy(value = v)) } }
+            Field(strings.color, t.color, Modifier.weight(1f), help = "#RRGGBB") { set(t.copy(color = it)) }
         }
     }
+}
+
+@Composable
+private fun RangePicker(
+    label: String,
+    value: String?,
+    onSelect: (String?) -> Unit,
+) {
+    val known = RANGES.map { (_, duration) -> duration.toIsoString() }
+    val current = value?.let { Duration.parseIsoStringOrNull(it)?.toIsoString() ?: it }.orEmpty()
+    Picker(label, current, (listOf("") + known + current).distinct(), text = ::rangeText) { onSelect(it.ifBlank { null }) }
 }
 
 @Composable

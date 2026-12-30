@@ -1,6 +1,9 @@
 package com.anjo.statisticsui.ui.common
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -36,26 +40,31 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.plain
-import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_32
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.validation.FieldErrors
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
 import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Error
+import com.composables.icons.materialsymbols.rounded.Expand_less
+import com.composables.icons.materialsymbols.rounded.Expand_more
 
 val LocalPrefs = compositionLocalOf { Prefs() }
 
-private val PICKER_WIDTH = 180.dp
+private val PICKER_WIDTH = 216.dp
 
 private val COMPACT_MAX_WIDTH = 600.dp
 val EXPANDED_MIN_WIDTH = 840.dp
@@ -71,17 +80,20 @@ fun windowWidth(): Dp =
 fun isCompact() = windowWidth() < COMPACT_MAX_WIDTH
 
 @Composable
-fun screenPadding() = if (isCompact()) SMALL_MEDIUM_PADDING else LARGE_MEDIUM_PADDING
+fun screenPadding() = if (isCompact()) SPACE_16 else SPACE_32
 
 @Composable
 fun ScreenHeader(
     title: String,
-    navController: NavHostController,
+    onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { navController.popBackStack() }) {
-            Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
+    val guard = LocalLeaveGuard.current
+    Row(Modifier.padding(bottom = SPACE_8), verticalAlignment = Alignment.CenterVertically) {
+        onBack?.let { back ->
+            IconButton(onClick = { guard.leave(back) }) {
+                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back, tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
         ScreenTitle(title, Modifier.weight(1f))
         actions()
@@ -95,27 +107,30 @@ fun ScreenTitle(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.headlineMedium,
+        style = if (isCompact()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = modifier.semantics { heading() },
     )
 }
 
 @Composable
-fun SectionTitle(text: String) {
+fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier.padding(top = SPACE_16),
+) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = SMALL_MEDIUM_PADDING),
+        modifier = modifier.semantics { heading() },
     )
 }
 
 @Composable
 fun ErrorText(error: String?) {
     if (error != null) {
-        Row(Modifier.padding(vertical = SMALL_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Row(Modifier.padding(vertical = SPACE_8), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Icon(MaterialSymbols.Rounded.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             Text(error, color = MaterialTheme.colorScheme.error)
         }
@@ -180,10 +195,10 @@ fun CheckboxField(
     onChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SMALL_PADDING),
+        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SPACE_8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(SMALL_PADDING))
+        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(SPACE_8))
         Text(label, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -191,37 +206,63 @@ fun CheckboxField(
 @Composable
 fun ConfirmButton(
     text: String,
+    consequence: String,
     confirmText: String,
     onConfirm: () -> Unit,
 ) {
-    var armed by remember { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = {
-            if (armed) onConfirm()
-            armed = !armed
-        },
-        colors =
-            if (armed) {
-                ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                )
-            } else {
-                ButtonDefaults.outlinedButtonColors()
+    var asking by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { asking = true }) { Text(text) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("$text?") },
+            text = { Text(consequence) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onConfirm()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(confirmText) }
             },
-    ) { Text(if (armed) confirmText else text) }
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(strings.cancel) } },
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Picker(
     label: String,
     value: String,
     options: List<String>,
     modifier: Modifier = Modifier,
+    text: (String) -> String = { it },
     onSelect: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier.width(PICKER_WIDTH)) {
+    PickerBox(label, text(value), open, { open = it }, modifier.width(PICKER_WIDTH)) {
+        options.forEach { option ->
+            DropdownMenuItem(text = { Text(text(option)) }, onClick = {
+                open = false
+                onSelect(option)
+            })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PickerBox(
+    label: String,
+    value: String,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    menuWidth: Dp = Dp.Unspecified,
+    menu: @Composable ColumnScope.() -> Unit,
+) {
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = onOpenChange, modifier = modifier) {
         OutlinedTextField(
             value = value,
             onValueChange = {},
@@ -231,14 +272,13 @@ fun Picker(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = {
-                    open = false
-                    onSelect(option)
-                })
-            }
-        }
+        ExposedDropdownMenu(
+            expanded = open,
+            onDismissRequest = { onOpenChange(false) },
+            modifier = Modifier.width(menuWidth),
+            matchAnchorWidth = menuWidth == Dp.Unspecified,
+            content = menu,
+        )
     }
 }
 
@@ -249,31 +289,74 @@ fun <T> ListEditor(
     items: List<T>,
     onChange: (List<T>) -> Unit,
     new: () -> T,
+    summary: (T) -> String,
     row: @Composable RowScope.(T, (T) -> Unit) -> Unit,
 ) {
+    var open by remember { mutableStateOf<Int?>(null) }
     SectionTitle(title)
-    items.forEachIndexed { i, item ->
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
-            Row(Modifier.fillMaxWidth().padding(SMALL_PADDING)) {
-                FlowRow(
-                    Modifier.weight(1f),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                    verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                ) {
-                    row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
-                }
-                IconButton(onClick = { onChange(items.filterIndexed { j, _ -> j != i }) }, Modifier.padding(top = SMALL_PADDING)) {
-                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        items.forEachIndexed { i, item ->
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .clickable(role = Role.Button) { open = if (open == i) null else i }
+                            .padding(start = SPACE_16),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            if (open == i) MaterialSymbols.Rounded.Expand_less else MaterialSymbols.Rounded.Expand_more,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            summary(item).ifBlank { strings.notSet },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).padding(horizontal = SPACE_8, vertical = SPACE_12),
+                        )
+                        IconButton(
+                            onClick = {
+                                open = null
+                                onChange(items.filterIndexed { j, _ -> j != i })
+                            },
+                        ) {
+                            Icon(
+                                MaterialSymbols.Rounded.Delete,
+                                contentDescription = strings.remove,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (open == i) {
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(
+                                start = SPACE_16,
+                                end = SPACE_16,
+                                bottom = SPACE_8,
+                            ),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                            verticalArrangement = Arrangement.spacedBy(SPACE_8),
+                        ) {
+                            row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
+                        }
+                    }
                 }
             }
         }
     }
-    TextButton(onClick = { onChange(items + new()) }) {
+    TextButton(
+        onClick = {
+            open = items.size
+            onChange(items + new())
+        },
+    ) {
         Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
         Text(addText)
     }
 }
+
+fun List<String>.joinWords() = filter { it.isNotBlank() }.distinctBy { it.lowercase() }.joinToString(", ")
 
 @Composable
 fun NumberField(

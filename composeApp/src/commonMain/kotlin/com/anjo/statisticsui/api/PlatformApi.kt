@@ -2,6 +2,7 @@ package com.anjo.statisticsui.api
 
 import com.anjo.statisticsui.BuildKonfig
 import com.anjo.statisticsui.auth.Session
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.ApiError
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Credential
@@ -143,7 +144,12 @@ class PlatformApi(
     private suspend fun HttpResponse.apiException(): ApiException {
         if (status == HttpStatusCode.Unauthorized && call.request.headers[HttpHeaders.Authorization] != null) session.signOut()
         val error = runSuspendCatching { body<ApiError>() }.getOrNull()
-        return ApiException(error?.let { (listOf(it.message) + it.details).joinToString("\n") } ?: "HTTP $status", status.value)
+        return ApiException(
+            error?.let {
+                (listOfNotNull(strings.serverErrors[it.error], it.message) + it.details).joinToString("\n")
+            } ?: "HTTP $status",
+            status.value,
+        )
     }
 
     private suspend fun send(
@@ -155,7 +161,7 @@ class PlatformApi(
                 authorize()
                 block()
             }
-        }.getOrElse { throw ApiException("Cannot reach the server. Check your connection and try again.", 0) }
+        }.getOrElse { throw ApiException(strings.serverUnreachable, 0) }
 
     private suspend inline fun <reified T> request(
         path: String,

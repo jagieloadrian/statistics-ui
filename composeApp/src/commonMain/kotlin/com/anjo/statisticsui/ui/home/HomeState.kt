@@ -30,7 +30,6 @@ class HomeState(
 
     val favourites: List<String> get() = prefs.favourites
     val canCreate get() = session.canEdit
-    val isAdmin get() = session.isAdmin
     val sortedDashboards get() = dashboards.sortedByDescending { it.id in favourites }
 
     private val prefs get() = session.user?.prefs ?: Prefs()

@@ -1,9 +1,13 @@
 package com.anjo.statisticsui.ui
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.SYSTEM_LANGUAGE
+import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.i18n.stringsFor
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Prefs
@@ -28,7 +32,7 @@ class AccountScreenTest :
             reply("auth/config", AuthConfig())
         }
 
-        test("previewsAndSavesPreferences") {
+        test("savesPreferencesRightAway") {
             uiTest {
                 // given
                 val backend = FakeBackend()
@@ -39,27 +43,52 @@ class AccountScreenTest :
                     HttpMethod.Put,
                 )
                 show(backend) { AccountScreen() }
-                awaitText("Ann · ann@example.com · editor · family")
+                awaitText("ann@example.com")
+                awaitText("Editor")
+                awaitText("family")
 
                 // when
-                pick("Theme", "dark")
-                pick("Units", "imperial")
-                pick("Home dashboard", "energy")
+                pick("Theme", "Dark")
+
+                // then
+                awaitText("Saved")
+                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"theme\":\"dark\""
+                waitUntil(timeoutMillis = 5_000) { backend.session.draftPrefs == null }
+
+                // when
                 onNodeWithContentDescription("Purple").performClick()
+
+                // then
+                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "me/prefs").any { "\"accent\":\"purple\"" in it.body } }
+
+                // when
                 type("Time zone (optional)", "Europe/Warsaw")
 
                 // then
-                backend.session.draftPrefs shouldBe
-                    Prefs(timeZone = "Europe/Warsaw", units = "imperial", theme = "dark", accent = "purple", homeDashboard = "energy")
-                awaitText("Colour: Purple")
+                backend.session.draftPrefs?.timeZone shouldBe "Europe/Warsaw"
+            }
+        }
+
+        test("changesTheLanguageRightAway") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.account()
+                backend.reply("me/prefs", ann.copy(prefs = Prefs(language = "pl")), HttpMethod.Put)
+                show(backend) {
+                    val language = (backend.session.draftPrefs ?: backend.session.user?.prefs)?.language ?: SYSTEM_LANGUAGE
+                    SideEffect { strings = stringsFor(language, "en") }
+                    AccountScreen()
+                }
+                awaitText("Account")
 
                 // when
-                click("Save preferences")
+                pick("Language", "Polski")
 
                 // then
-                awaitText("Preferences saved")
-                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"accent\":\"purple\""
-                backend.session.draftPrefs.shouldBeNull()
+                awaitText("Konto")
+                awaitText("Zapisano")
+                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"language\":\"pl\""
             }
         }
 
@@ -72,7 +101,7 @@ class AccountScreenTest :
                 show(backend) { AccountScreen() }
 
                 // when
-                click("Save preferences")
+                pick("Units", "Imperial")
 
                 // then
                 awaitText("Unknown time zone")

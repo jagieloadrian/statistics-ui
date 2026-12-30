@@ -2,6 +2,7 @@ package com.anjo.statisticsui.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -18,6 +19,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.English
+import com.anjo.statisticsui.i18n.Strings
+import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.ui.common.LeaveDialog
+import com.anjo.statisticsui.ui.common.LeaveGuard
+import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
@@ -29,6 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.show(
     backend: FakeBackend,
+    language: Strings = English,
     content: @Composable () -> Unit,
 ) {
     val koin =
@@ -41,7 +49,18 @@ internal fun ComposeUiTest.show(
                 },
             )
         }
-    setContent { KoinIsolatedContext(koin) { MaterialTheme { content() } } }
+    val guard = LeaveGuard()
+    strings = language
+    setContent {
+        KoinIsolatedContext(koin) {
+            MaterialTheme {
+                CompositionLocalProvider(LocalLeaveGuard provides guard) {
+                    content()
+                    LeaveDialog(guard)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)

@@ -9,7 +9,7 @@ import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.navigation.NavGraph
-import com.anjo.statisticsui.ui.splash.SplashScreen
+import com.anjo.statisticsui.navigation.PlatformNavigation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.http.HttpStatusCode
@@ -29,20 +29,6 @@ class AppNavigationTest :
             reply("me", ann)
         }
 
-        test("splashFinishes") {
-            uiTest {
-                // given
-                var finished = false
-
-                // when
-                show(FakeBackend()) { SplashScreen { finished = true } }
-
-                // then
-                awaitText("Your data in one place")
-                waitUntil(timeoutMillis = 5_000) { finished }
-            }
-        }
-
         test("localUserOpensADashboard") {
             uiTest {
                 // given
@@ -55,7 +41,7 @@ class AppNavigationTest :
                 click("Energy")
 
                 // then
-                awaitText("No widgets yet. Use Edit to add one.")
+                awaitText("No widgets yet. Use Edit dashboard to add one.")
                 awaitText("Energy use")
             }
         }
@@ -68,8 +54,66 @@ class AppNavigationTest :
                 show(backend) { NavGraph(rememberNavController()) }
 
                 // when
-                awaitText("Administration")
+                awaitText("Energy")
                 click("Sources")
+
+                // then
+                awaitText("New source")
+            }
+        }
+
+        test("requestedRouteOpensAfterSignIn") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.home()
+
+                // when
+                show(backend) { NavGraph(rememberNavController(), PlatformNavigation(takeRequestedRoute = { "dashboard/energy" })) }
+
+                // then
+                awaitText("Energy use")
+            }
+        }
+
+        test("unknownRequestedRouteOpensHome") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.home()
+
+                // when
+                show(backend) { NavGraph(rememberNavController(), PlatformNavigation(takeRequestedRoute = { "nothing/here" })) }
+
+                // then
+                awaitText("Dashboards")
+            }
+        }
+
+        test("menuAsksBeforeDroppingUnsavedChanges") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.home()
+                backend.reply("dashboards/energy", Dashboard(id = "energy", title = "Energy use", canEdit = true))
+                backend.json("dashboards/energy/shares", """{"groups":[]}""")
+                show(backend) { NavGraph(rememberNavController()) }
+                awaitText("Energy")
+                click("Energy")
+                click("Edit dashboard")
+                type("Title", "Power")
+
+                // when
+                click("Sources")
+                awaitText("Discard unsaved changes?")
+                click("Keep editing")
+
+                // then
+                awaitText("Save dashboard")
+
+                // when
+                click("Sources")
+                click("Discard")
 
                 // then
                 awaitText("New source")

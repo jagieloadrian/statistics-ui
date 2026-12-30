@@ -42,10 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.anjo.statisticsui.model.DataTypeTile
-import com.anjo.statisticsui.model.ScreenIcons
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.navigation.Screen
 import com.anjo.statisticsui.ui.account.AccountScreen
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
@@ -55,13 +55,13 @@ import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.NewDashboardDialog
-import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.LARGE_PADDING
-import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_32
+import com.anjo.statisticsui.ui.theme.SPACE_4
+import com.anjo.statisticsui.ui.theme.SPACE_56
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_forward
@@ -71,130 +71,52 @@ import com.composables.icons.materialsymbols.rounded.Dashboard
 import com.composables.icons.materialsymbols.rounded.Database
 import com.composables.icons.materialsymbols.rounded.Sensors
 
-private val ADMIN_TILES =
-    listOf(
-        DataTypeTile("sources", "Sources", MaterialSymbols.Rounded.Sensors, Screen.Sources.route),
-        DataTypeTile("datasets", "Datasets", MaterialSymbols.Rounded.Database, Screen.Datasets.route),
-    )
-
+private val CARD_MIN_WIDTH = 280.dp
 private val FULL_LINE: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
 @Composable
-fun MainLayout(
-    navController: NavHostController,
-    state: HomeState = rememberHomeState(),
-) {
-    var selected by remember { mutableStateOf(ScreenIcons.Main) }
-    val content: @Composable () -> Unit = {
-        when (selected) {
-            ScreenIcons.Main -> DashboardContent(navController = navController, state = state)
-            ScreenIcons.Account -> AccountScreen()
-        }
-    }
-
-    if (windowWidth() < EXPANDED_MIN_WIDTH) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                NavigationBar {
-                    ScreenIcons.entries.forEach { screen ->
-                        NavigationBarItem(
-                            selected = selected == screen,
-                            onClick = { selected = screen },
-                            icon = { Icon(screen.icon, contentDescription = null) },
-                            label = { Text(screen.label) },
-                        )
-                    }
-                }
-            },
-        ) { padding -> Box(Modifier.padding(padding)) { content() } }
-        return
-    }
-
-    PermanentNavigationDrawer(
-        drawerContent = {
-            PermanentDrawerSheet(modifier = Modifier.width(240.dp)) {
-                Spacer(Modifier.height(MEDIUM_PADDING))
-                Text(
-                    text = "StatsFlow",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = MEDIUM_PADDING, vertical = SMALL_MEDIUM_PADDING),
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = SMALL_MEDIUM_PADDING, vertical = SMALL_PADDING))
-                ScreenIcons.entries.forEach { screen ->
-                    NavigationDrawerItem(
-                        label = { Text(screen.label) },
-                        selected = selected == screen,
-                        onClick = { selected = screen },
-                        icon = { Icon(screen.icon, contentDescription = null) },
-                        modifier = Modifier.padding(horizontal = LARGE_SMALL_PADDING, vertical = SMALL_SMALL_PADDING),
-                    )
-                }
-            }
-        },
-        content = content,
-    )
-}
-
-@Composable
-private fun DashboardContent(
+fun HomeScreen(
     navController: NavHostController,
     state: HomeState = rememberHomeState(),
 ) {
     LaunchedEffect(Unit) { state.load() }
-    val tiles =
-        state.sortedDashboards.map {
-            DataTypeTile(
-                it.id,
-                it.label?.ifBlank { null } ?: it.id,
-                MaterialSymbols.Rounded.Dashboard,
-                Screen.DashboardView.route(it.id),
-            )
-        }
-
     Column(modifier = Modifier.fillMaxSize().padding(screenPadding())) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = MEDIUM_PADDING)) {
-            ScreenTitle("Dashboards", Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = SPACE_24)) {
+            ScreenTitle(strings.dashboards, Modifier.weight(1f))
             if (state.canCreate) {
                 Button(onClick = { state.creating = true }) {
                     Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-                    Text("New dashboard")
+                    Text(strings.newDashboard, Modifier.padding(start = SPACE_8))
                 }
             }
         }
         ErrorText(state.error)
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 200.dp),
-            horizontalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
-            verticalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
+            columns = GridCells.Adaptive(minSize = CARD_MIN_WIDTH),
+            horizontalArrangement = Arrangement.spacedBy(SPACE_16),
+            verticalArrangement = Arrangement.spacedBy(SPACE_16),
         ) {
             if (state.loading) {
                 item(span = FULL_LINE) { Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            } else if (tiles.isEmpty() && state.error == null) {
+            } else if (state.dashboards.isEmpty() && state.error == null) {
                 item(span = FULL_LINE) {
                     Text(
                         if (state.canCreate) {
-                            "No dashboards yet. Create the first one with New dashboard."
+                            strings.noDashboardsEditor
                         } else {
-                            "No dashboards yet. Ask an editor to share one with you."
+                            strings.noDashboardsViewer
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            items(tiles) { tile ->
-                DataTileCard(tile, favourite = tile.id in state.favourites, onFavourite = { state.toggleFavourite(tile.id) }) {
-                    navController.navigate(tile.route)
-                }
-            }
-            if (state.isAdmin) {
-                item(span = FULL_LINE) { SectionTitle("Administration") }
-                items(ADMIN_TILES) { tile ->
-                    DataTileCard(tile) { navController.navigate(tile.route) }
-                }
+            items(state.sortedDashboards, key = { it.id }) { dashboard ->
+                DashboardCard(
+                    title = dashboard.label?.ifBlank { null } ?: dashboard.id,
+                    favourite = dashboard.id in state.favourites,
+                    onFavourite = { state.toggleFavourite(dashboard.id) },
+                ) { navController.navigate(Screen.DashboardView.route(dashboard.id)) }
             }
         }
     }
@@ -212,61 +134,38 @@ private fun DashboardContent(
 }
 
 @Composable
-private fun DataTileCard(
-    tile: DataTypeTile,
-    favourite: Boolean? = null,
-    onFavourite: () -> Unit = {},
+private fun DashboardCard(
+    title: String,
+    favourite: Boolean,
+    onFavourite: () -> Unit,
     onClick: () -> Unit,
 ) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(SMALL_MEDIUM_PADDING),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(MEDIUM_PADDING),
-            verticalArrangement = Arrangement.spacedBy(MEDIUM_PADDING),
+    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Row(
+            Modifier.fillMaxWidth().padding(SPACE_16),
+            horizontalArrangement = Arrangement.spacedBy(SPACE_16),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(LARGE_SMALL_PADDING),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(LARGE_PADDING),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = tile.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(LARGE_MEDIUM_PADDING),
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                favourite?.let {
-                    IconToggleButton(checked = it, onCheckedChange = { onFavourite() }) {
-                        Icon(
-                            if (it) MaterialSymbols.Rounded.Bookmark_added else MaterialSymbols.Rounded.Bookmark_add,
-                            contentDescription = "Favourite",
-                            tint = if (it) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = tile.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Arrow_forward,
+                    MaterialSymbols.Rounded.Dashboard,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(SPACE_12),
+                )
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconToggleButton(checked = favourite, onCheckedChange = { onFavourite() }) {
+                Icon(
+                    if (favourite) MaterialSymbols.Rounded.Bookmark_added else MaterialSymbols.Rounded.Bookmark_add,
+                    contentDescription = strings.favourite,
+                    tint = if (favourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

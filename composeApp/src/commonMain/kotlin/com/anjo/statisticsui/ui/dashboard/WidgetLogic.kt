@@ -1,8 +1,9 @@
 package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.ui.graphics.Color
-import com.anjo.statisticsui.model.ChartLine
-import com.anjo.statisticsui.model.LineChartData
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
@@ -20,54 +21,81 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 
-internal fun lineChartData(
+internal class TableColumn(
+    val label: String,
+    val numeric: Boolean,
+    val widest: Int,
+)
+
+internal class TableData(
+    val columns: List<TableColumn>,
+    val rows: List<List<String>>,
+)
+
+internal fun tableData(
     result: QueryResult,
-    xColumn: String = "ts",
+    decimals: Int? = null,
     zone: TimeZone = TimeZone.UTC,
-    display: UnitDisplay = UnitDisplay(null),
-): LineChartData? {
-    val raw =
+    labelOf: (String) -> String = { it },
+): TableData {
+    val dims = result.series.flatMap { it.dims.keys }.distinct()
+    val names = dims + result.series.flatMap { it.columns }.distinct()
+    val cells =
         result.series.flatMap { s ->
-            val x = s.columns.indexOf(xColumn)
-            if (x < 0) {
-                emptyList()
-            } else {
-                s.columns.indices.filter { it != x && s.columns[it] != "ts" }.map { c ->
-                    ChartLine((s.dims.values + s.columns[c]).joinToString(" · "), s.columns[c], emptyList()) to
-                        s.rows.mapNotNull { r -> r[c].number()?.let { r[x].text() to display.convert(it).toFloat() } }
-                }
-            }
+            s.rows.map { row -> names.map { name -> s.dims[name]?.let(::JsonPrimitive) ?: row.getOrNull(s.columns.indexOf(name)) } }
         }
-    val xs =
-        raw
-            .flatMap { (_, points) -> points.map { it.first } }
-            .distinct()
-            .sortedWith(compareBy<String> { it.toDoubleOrNull() }.thenBy { it })
-    val values = raw.flatMap { (_, points) -> points.map { it.second } }
-    val min = values.minOrNull() ?: return null
-    val max = values.max()
-    val position = xs.withIndex().associate { (i, x) -> x to i }
-    val step = (xs.size / 6).coerceAtLeast(1)
-    return LineChartData(
-        labels = xs.mapIndexed { i, x -> if (i % step == 0) x.toDoubleOrNull()?.let { formatNumber(it) } ?: x.shortTime(zone) else "" },
-        lines =
-            raw.map { (line, points) ->
-                line.copy(points = points.mapNotNull { (x, v) -> position[x]?.let { it to v } }.sortedBy { it.first })
-            },
-        min = min,
-        max = if (max == min) max + 1 else max,
+    val filled = names.indices.filter { i -> i < dims.size || cells.any { it[i] != null && it[i] !is JsonNull } }
+    val rows = cells.map { row -> filled.map { row[it]?.format(decimals, zone).orEmpty() } }
+    return TableData(
+        filled.mapIndexed { column, i ->
+            val label = labelOf(names[i])
+            TableColumn(label, cells.all { it[i].isNumberOrMissing() }, rows.maxOfOrNull { it[column].length } ?: 0)
+        },
+        rows,
     )
 }
 
-internal fun statValues(result: QueryResult): List<Pair<String, JsonElement>> =
+private fun JsonElement?.isNumberOrMissing() =
+    this == null || this is JsonNull || (this is JsonPrimitive && !isString && doubleOrNull != null)
+
+private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|[_-]")
+
+internal fun humanize(name: String) = name.split(WORD_BREAK).joinToString(" ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
+
+internal fun Dataset?.labelOf(column: String): String =
+    this
+        ?.measures
+        ?.firstOrNull { it.name == column }
+        ?.label
+        ?.ifBlank { null }
+        ?: this
+            ?.dimensions
+            ?.firstOrNull { it.name == column }
+            ?.label
+            ?.ifBlank { null }
+        ?: humanize(column)
+
+private val BUCKET_UNITS = mapOf('m' to "min", 'h' to "h", 'd' to "d")
+
+internal fun bucketText(bucket: String): String =
+    BUCKET_UNITS[bucket.lastOrNull()]?.takeIf { bucket.dropLast(1).toIntOrNull() != null }?.let { "${bucket.dropLast(1)} $it" }
+        ?: when (bucket) {
+            "raw" -> strings.allPoints
+            else -> if (bucket.startsWith("$")) bucket else optionName(bucket)
+        }
+
+internal fun statValues(
+    result: QueryResult,
+    labelOf: (String) -> String = { it },
+): List<Pair<String, JsonElement>> =
     result.series.flatMap { s ->
         val row = s.rows.lastOrNull() ?: return@flatMap emptyList()
         s.columns.indices
             .filter { s.columns[it] != "ts" }
-            .map { c -> (s.dims.values + s.columns[c]).joinToString(" · ") to row[c] }
+            .map { c -> (s.dims.values + labelOf(s.columns[c])).joinToString(" · ") to row[c] }
     }
 
-private fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()
+internal fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()
 
 internal fun JsonElement.number(): Double? =
     (this as? JsonPrimitive)?.let { it.doubleOrNull ?: it.booleanOrNull?.let { b -> if (b) 1.0 else 0.0 } }
@@ -93,13 +121,19 @@ internal fun formatNumber(
     decimals: Int? = null,
 ): String {
     if (decimals == null) {
-        return if (d % 1.0 == 0.0 && abs(d) < 1e15) d.toLong().toString() else ((d * 100).roundToLong() / 100.0).toString()
+        return if (d % 1.0 == 0.0 &&
+            abs(d) < 1e15
+        ) {
+            d.toLong().toString()
+        } else {
+            ((d * 100).roundToLong() / 100.0).toString().replace(".", strings.decimalSeparator)
+        }
     }
     val places = decimals.coerceIn(0, 9)
     val scale = 10.0.pow(places).toLong()
     val n = (abs(d) * scale).roundToLong()
     val sign = if (d < 0 && n != 0L) "-" else ""
-    return sign + (n / scale) + if (places == 0) "" else "." + (n % scale).toString().padStart(places, '0')
+    return sign + (n / scale) + if (places == 0) "" else strings.decimalSeparator + (n % scale).toString().padStart(places, '0')
 }
 
 internal fun thresholdColor(
@@ -121,8 +155,9 @@ internal fun parseColor(hex: String): Color? =
 
 internal fun String.shortTime(zone: TimeZone = TimeZone.UTC): String {
     if (!(length >= 16 && this[4] == '-' && this[7] == '-' && this[10] == 'T')) return this
-    val t = Instant.parseOrNull(this)?.toLocalDateTime(zone) ?: return substring(5, 16).replace('T', ' ')
-
-    fun Int.two() = toString().padStart(2, '0')
-    return "${t.month.number.two()}-${t.day.two()} ${t.hour.two()}:${t.minute.two()}"
+    val t =
+        Instant.parseOrNull(this)?.toLocalDateTime(zone) ?: return "${strings.date(substring(5, 7), substring(8, 10))} ${substring(11, 16)}"
+    return "${strings.date(t.month.number.two(), t.day.two())} ${t.hour.two()}:${t.minute.two()}"
 }
+
+internal fun Int.two() = toString().padStart(2, '0')

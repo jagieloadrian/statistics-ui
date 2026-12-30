@@ -1,19 +1,23 @@
 package com.anjo.statisticsui
 
 import com.anjo.statisticsui.model.ChartLine
+import com.anjo.statisticsui.model.ChartPoint
 import com.anjo.statisticsui.model.FieldSpec
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.TimestampSpec
+import com.anjo.statisticsui.model.XAxisKind
 import com.anjo.statisticsui.model.rows
 import com.anjo.statisticsui.model.withRows
 import com.anjo.statisticsui.ui.dashboard.formatNumber
 import com.anjo.statisticsui.ui.dashboard.lineChartData
+import com.anjo.statisticsui.ui.dashboard.xLabel
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -48,9 +52,15 @@ class DashboardLogicTest :
             val chart = lineChartData(result).shouldNotBeNull()
 
             // then
-            chart.labels shouldBe listOf("10-26 00:00", "10-26 01:00", "10-26 02:00")
-            chart.lines shouldBe listOf(ChartLine("a · t", "t", listOf(0 to 1f, 1 to 2f)), ChartLine("b · t", "t", listOf(2 to 5f)))
-            (chart.min to chart.max) shouldBe (1f to 5f)
+            chart.kind shouldBe XAxisKind.TIME
+            chart.xs.map { chart.xLabel(it, TimeZone.UTC) } shouldBe listOf("10-26 00:00", "10-26 01:00", "10-26 02:00")
+            val (first, second, third) = chart.xs
+            chart.lines shouldBe
+                listOf(
+                    ChartLine("a · t", "t", listOf(ChartPoint(first, 1.0), ChartPoint(second, 2.0))),
+                    ChartLine("b · t", "t", listOf(ChartPoint(third, 5.0))),
+                )
+            (chart.min to chart.max) shouldBe (1.0 to 5.0)
 
             // when and then
             lineChartData(
@@ -79,8 +89,8 @@ class DashboardLogicTest :
             val chart = lineChartData(result, "generation").shouldNotBeNull()
 
             // then
-            chart.labels shouldBe listOf("9", "10")
-            chart.lines shouldBe listOf(ChartLine("infected", "infected", listOf(0 to 4f, 1 to 5f)))
+            chart.kind shouldBe XAxisKind.NUMBER
+            chart.lines shouldBe listOf(ChartLine("infected", "infected", listOf(ChartPoint(9.0, 4.0), ChartPoint(10.0, 5.0))))
         }
 
         test("decimalsAreFixed") {

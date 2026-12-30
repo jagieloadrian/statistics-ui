@@ -41,7 +41,6 @@ class UserStatesTest :
             state.loading shouldBe false
             state.sortedDashboards.map { it.id } shouldBe listOf("b", "a")
             state.canCreate shouldBe true
-            state.isAdmin shouldBe true
         }
 
         test("homeShowsLoadErrors") {
@@ -96,7 +95,7 @@ class UserStatesTest :
             scope.settle()
 
             // then
-            state.prefsInfo shouldBe "Preferences saved"
+            state.saved shouldBe true
             backend.session.draftPrefs.shouldBeNull()
             state.prefs shouldBe Prefs(theme = "dark")
         }

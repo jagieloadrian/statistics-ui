@@ -34,6 +34,7 @@ class LoginState(
         private set
     private var providerJob by mutableStateOf<Job?>(null)
 
+    val ready get() = hasProvider || noAccess || error != null
     val waitsForProvider get() = providerJob != null
 
     suspend fun load(onSignedIn: (User) -> Unit) =

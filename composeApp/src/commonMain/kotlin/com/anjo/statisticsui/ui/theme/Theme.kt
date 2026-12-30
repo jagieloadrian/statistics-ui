@@ -166,6 +166,13 @@ val ColorScheme.success get() = if (isLight) Color(0xFF1B6C2F) else Color(0xFF9A
 
 val ColorScheme.warning get() = if (isLight) Color(0xFF7A5900) else Color(0xFFF2C14D)
 
+private val LIGHT_SERIES =
+    listOf(0xFF257DE0, 0xFFF47230, 0xFF00B894, 0xFFF2A600, 0xFFEE7FAC, 0xFF008A17, 0xFF6A4CE2, 0xFFEC4647).map(::Color)
+private val DARK_SERIES =
+    listOf(0xFF338CED, 0xFFE76624, 0xFF00A888, 0xFFD28E05, 0xFFE24D8B, 0xFF0AAC23, 0xFF9887EF, 0xFFEB6263).map(::Color)
+
+val ColorScheme.series get() = if (isLight) LIGHT_SERIES else DARK_SERIES
+
 @Composable
 fun PreviewTheme(
     dark: Boolean = false,
