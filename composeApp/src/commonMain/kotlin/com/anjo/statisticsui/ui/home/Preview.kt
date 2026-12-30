@@ -16,6 +16,7 @@ import com.anjo.statisticsui.model.ChartPoint
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.TimeRange
+import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.unitDisplay
 import com.anjo.statisticsui.ui.dashboard.CHART_TYPES
@@ -27,7 +28,9 @@ import com.anjo.statisticsui.ui.dashboard.lineChartData
 import com.anjo.statisticsui.ui.dashboard.number
 import com.anjo.statisticsui.ui.dashboard.resolve
 import com.anjo.statisticsui.ui.dashboard.segments
+import com.anjo.statisticsui.ui.dashboard.sharedUnit
 import com.anjo.statisticsui.ui.dashboard.statValues
+import com.anjo.statisticsui.ui.dashboard.unitOf
 
 private val NUMBER_TYPES = setOf("stat", "gauge")
 private const val AREA_ALPHA = 0.16f
@@ -66,8 +69,8 @@ internal fun previewOf(
             .firstOrNull()
             ?.columns
             ?.firstOrNull { it != x && it != "ts" }
-    val unit = widget.options.unit ?: dataset?.measures?.firstOrNull { it.name == column }?.unit
-    val display = unitDisplay(unit, units)
+    val shared = widget.sharedUnit(result, dataset)
+    val display = if (shared != null) unitDisplay(shared, units) else UnitDisplay(column?.let { dataset.unitOf(it) })
     val labelOf: (String) -> String = { dataset.labelOf(it) }
     if (widget.type in NUMBER_TYPES) {
         return statValues(result, labelOf).firstNotNullOfOrNull { (label, value) ->

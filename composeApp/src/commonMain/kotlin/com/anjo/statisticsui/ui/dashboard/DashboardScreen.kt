@@ -2,7 +2,6 @@ package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +33,8 @@ import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.ScreenHeader
+import com.anjo.statisticsui.ui.common.Skeleton
+import com.anjo.statisticsui.ui.common.cardColors
 import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.SPACE_16
@@ -52,7 +50,8 @@ internal val RANGES
 internal fun rangeText(iso: String) =
     if (iso.isBlank()) strings.notSet else RANGES.firstOrNull { (_, duration) -> duration.toIsoString() == iso }?.first ?: iso
 
-private val ROW_HEIGHT = 80.dp
+private val ROW_HEIGHT = 96.dp
+private const val SKELETON_ROWS = 4
 private const val STALE_ALPHA = 0.4f
 
 @Composable
@@ -80,24 +79,10 @@ fun DashboardScreen(
                 }
             }
         }
-        if (!state.editing) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
-                verticalArrangement = Arrangement.spacedBy(SPACE_8),
-            ) {
-                RANGES.forEach { (label, duration) ->
-                    FilterChip(
-                        selected = state.range == duration,
-                        onClick = { state.range = duration },
-                        label = { Text(label) },
-                    )
-                }
-            }
-        }
         ErrorText(state.error)
         when {
             dashboard == null -> {
-                if (state.error == null) CircularProgressIndicator()
+                if (state.error == null) Skeleton(Modifier.fillMaxWidth().height(ROW_HEIGHT * SKELETON_ROWS))
             }
 
             state.editing -> {
@@ -116,7 +101,7 @@ private fun DashboardView(
     dashboard: Dashboard,
     state: DashboardState,
 ) {
-    VariableBar(dashboard, state.values, state.datasets, onChange = state::select)
+    VariableBar(dashboard, state.values, state.datasets, state.range, { state.range = it }, onChange = state::select)
     if (dashboard.widgets.isEmpty()) {
         Text(
             strings.noWidgets,
@@ -124,7 +109,7 @@ private fun DashboardView(
         )
     }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = SPACE_8),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = SPACE_16),
         verticalArrangement = Arrangement.spacedBy(SPACE_16),
     ) {
         val compact = isCompact()
@@ -148,8 +133,8 @@ private fun WidgetCard(
     modifier: Modifier,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.medium,
+        colors = cardColors(),
+        shape = MaterialTheme.shapes.large,
         modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1)),
     ) {
         Column(Modifier.fillMaxSize().padding(SPACE_16)) {

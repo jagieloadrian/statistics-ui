@@ -169,14 +169,14 @@ class DashboardScreenTest :
                     QueryResult(series = listOf(Series(columns = listOf("ts", "temp"), rows = emptyList()))),
                     HttpMethod.Post,
                 )
-                click("1 hour")
+                pick("Time range", "1 hour")
 
                 // then
                 awaitText("No data in range")
 
                 // when
                 backend.fail("query", HttpStatusCode.InternalServerError, "Database down", HttpMethod.Post)
-                click("30 days")
+                pick("Time range", "30 days")
 
                 // then
                 awaitText("Database down")

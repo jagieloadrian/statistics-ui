@@ -6,6 +6,8 @@ import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.Widget
+import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.ui.dashboard.sharedUnit
 import com.anjo.statisticsui.ui.home.previewOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -38,6 +40,15 @@ class PreviewTest :
 
             preview?.value shouldBe "20 °C"
             preview?.lines shouldBe emptyList()
+        }
+
+        test("measuresWithDifferentUnitsHaveNoSharedUnit") {
+            val mixed = Dataset(id = "weather", measures = listOf(Measure("temp", unit = "°C"), Measure("hum", unit = "%")))
+            val both = QueryResult("1h", listOf(Series(columns = listOf("ts", "temp", "hum"), rows = emptyList())))
+
+            chart.sharedUnit(both, mixed).shouldBeNull()
+            chart.sharedUnit(rows(), mixed) shouldBe "°C"
+            chart.copy(options = WidgetOptions(unit = "K")).sharedUnit(both, mixed) shouldBe "K"
         }
 
         test("emptyResultHasNoPreview") {

@@ -7,6 +7,7 @@ import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
+import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -74,6 +75,22 @@ internal fun Dataset?.labelOf(column: String): String =
             ?.label
             ?.ifBlank { null }
         ?: humanize(column)
+
+internal fun Dataset?.unitOf(column: String): String? = this?.measures?.firstOrNull { it.name == column }?.unit
+
+internal fun Widget.sharedUnit(
+    result: QueryResult?,
+    dataset: Dataset?,
+): String? {
+    val x = options.x ?: "ts"
+    val columns =
+        result
+            ?.series
+            .orEmpty()
+            .flatMap { it.columns }
+            .filter { it != x && it != "ts" }
+    return options.unit ?: columns.map { dataset.unitOf(it) }.distinct().singleOrNull()
+}
 
 private val BUCKET_UNITS = mapOf('m' to "min", 'h' to "h", 'd' to "d")
 
