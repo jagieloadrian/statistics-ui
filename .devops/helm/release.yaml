@@ -19,7 +19,7 @@ spec:
         name: flux-system
         namespace: flux-system
   values:
-    image: ghcr.io/jagieloadrian/statistics-ui:main-20261230205532-3646322
+    image: ghcr.io/jagieloadrian/statistics-ui:main-20261230221621-065ccf1
     resources:
       requests:
         cpu: 10m
