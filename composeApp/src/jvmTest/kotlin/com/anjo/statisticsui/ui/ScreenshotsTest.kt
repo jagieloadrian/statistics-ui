@@ -1,6 +1,7 @@
 package com.anjo.statisticsui.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
@@ -30,6 +31,7 @@ import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.FieldSpec
 import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.OidcInfo
+import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Rule
@@ -45,6 +47,7 @@ import com.anjo.statisticsui.navigation.NavGraph
 import com.anjo.statisticsui.ui.account.AccountScreen
 import com.anjo.statisticsui.ui.admin.DatasetsScreen
 import com.anjo.statisticsui.ui.admin.SourcesScreen
+import com.anjo.statisticsui.ui.common.LocalPrefs
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import com.anjo.statisticsui.ui.login.LoginScreen
 import com.anjo.statisticsui.ui.theme.PreviewTheme
@@ -79,7 +82,9 @@ private suspend fun shoot(
 ) = listOf("phone" to PHONE, "desktop" to DESKTOP).forEach { (device, size) ->
     listOf(false, true).forEach { dark ->
         uiTest(size) {
-            show(backend, language) { PreviewTheme(dark, content) }
+            show(backend, language) {
+                CompositionLocalProvider(LocalPrefs provides Prefs(timeZone = "Europe/Warsaw")) { PreviewTheme(dark, content) }
+            }
             ready()
             waitForIdle()
             save("$name-$device-${if (dark) "dark" else "light"}")
