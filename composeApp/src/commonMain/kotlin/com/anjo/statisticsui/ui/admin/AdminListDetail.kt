@@ -3,6 +3,7 @@ package com.anjo.statisticsui.ui.admin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -153,16 +154,23 @@ private fun AdminCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconBadge(icon)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    item.label?.ifBlank { null } ?: item.id,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            FlowRow(
+                Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        item.label?.ifBlank { null } ?: item.id,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+                status()
             }
-            status()
         }
     }
 }

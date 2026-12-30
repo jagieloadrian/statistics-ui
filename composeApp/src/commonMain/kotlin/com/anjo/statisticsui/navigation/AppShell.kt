@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
@@ -77,7 +79,7 @@ private fun BottomBar(
                 selected = selected == item,
                 onClick = { onOpen(item.screen) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label()) },
+                label = { Text(item.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }
@@ -95,6 +97,8 @@ private fun Drawer(
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(maxFontSize = MaterialTheme.typography.headlineMedium.fontSize),
             modifier = Modifier.padding(SPACE_24),
         )
         items.forEach { item ->

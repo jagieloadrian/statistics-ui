@@ -91,14 +91,20 @@ fun ScreenHeader(
     actions: @Composable () -> Unit = {},
 ) {
     val guard = LocalLeaveGuard.current
-    Row(Modifier.padding(bottom = SPACE_16), verticalAlignment = Alignment.CenterVertically) {
-        onBack?.let { back ->
-            IconButton(onClick = { guard.leave(back) }) {
-                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back, tint = MaterialTheme.colorScheme.onSurface)
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = SPACE_16),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            onBack?.let { back ->
+                IconButton(onClick = { guard.leave(back) }) {
+                    Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back)
+                }
             }
+            ScreenTitle(title)
         }
-        ScreenTitle(title, Modifier.weight(1f))
-        actions()
+        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
     }
 }
 

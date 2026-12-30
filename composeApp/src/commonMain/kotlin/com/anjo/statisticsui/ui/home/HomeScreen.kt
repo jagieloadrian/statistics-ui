@@ -49,7 +49,7 @@ import com.anjo.statisticsui.ui.account.AccountScreen
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.IconBadge
-import com.anjo.statisticsui.ui.common.ScreenTitle
+import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.Skeleton
 import com.anjo.statisticsui.ui.common.StateChip
@@ -91,8 +91,7 @@ fun HomeScreen(
         state.loadSourceStates()
     }
     Column(modifier = Modifier.fillMaxSize().padding(screenPadding())) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = SPACE_24)) {
-            ScreenTitle(strings.dashboards, Modifier.weight(1f))
+        ScreenHeader(strings.dashboards) {
             if (state.canCreate) {
                 Button(onClick = { state.creating = true }) {
                     Icon(MaterialSymbols.Rounded.Add, contentDescription = null)

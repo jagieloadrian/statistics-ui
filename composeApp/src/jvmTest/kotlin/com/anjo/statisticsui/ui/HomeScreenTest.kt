@@ -160,7 +160,7 @@ class HomeScreenTest :
                 click("Account")
 
                 // then
-                awaitText("Preferences")
+                awaitText("Appearance")
             }
         }
     })

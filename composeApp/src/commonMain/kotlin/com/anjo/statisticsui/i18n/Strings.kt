@@ -66,7 +66,9 @@ interface Strings {
     val teams: String
     val managePeople: String
     val signOut: String
-    val preferences: String
+    val profile: String
+    val appearance: String
+    val data: String
     val theme: String
     val units: String
     val startScreen: String

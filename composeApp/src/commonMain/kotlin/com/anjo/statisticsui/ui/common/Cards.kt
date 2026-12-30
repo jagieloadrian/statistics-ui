@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,6 +32,7 @@ import com.anjo.statisticsui.ui.theme.success
 import com.anjo.statisticsui.ui.theme.warning
 
 private val BADGE_SIZE = 40.dp
+private val TWO_PANES_MIN_WIDTH = 1200.dp
 
 @Composable
 fun cardColors(selected: Boolean = false) =
@@ -107,5 +109,23 @@ fun Detail(
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value)
+    }
+}
+
+@Composable
+fun TwoPanes(
+    start: @Composable ColumnScope.() -> Unit,
+    end: @Composable ColumnScope.() -> Unit,
+) {
+    if (windowWidth() < TWO_PANES_MIN_WIDTH) {
+        Column(Modifier.widthIn(max = FORM_WIDTH), verticalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            start()
+            end()
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACE_16), content = start)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SPACE_16), content = end)
+        }
     }
 }

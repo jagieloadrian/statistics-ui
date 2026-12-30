@@ -56,7 +56,7 @@ class AccountScreenTest :
                 waitUntil(timeoutMillis = 5_000) { backend.session.draftPrefs == null }
 
                 // when
-                onNodeWithContentDescription("Purple").performClick()
+                onNodeWithContentDescription("Purple").reveal().performClick()
 
                 // then
                 waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "me/prefs").any { "\"accent\":\"purple\"" in it.body } }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -135,7 +136,7 @@ private fun WidgetCard(
     Card(
         colors = cardColors(),
         shape = MaterialTheme.shapes.large,
-        modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1)),
+        modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1) * LocalDensity.current.fontScale.coerceAtLeast(1f)),
     ) {
         Column(Modifier.fillMaxSize().padding(SPACE_16)) {
             Text(
@@ -161,7 +162,7 @@ fun NewDashboardDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.newDashboard) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SPACE_16)) {
                 Field(strings.id, state.id, help = strings.idHelp, error = state.errors["id"], onBlur = { state.shown.leave("id") }) {
                     state.id = it
                 }

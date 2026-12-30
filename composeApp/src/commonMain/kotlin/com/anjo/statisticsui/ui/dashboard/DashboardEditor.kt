@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.ui.dashboard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
@@ -47,15 +50,27 @@ import com.anjo.statisticsui.ui.common.ListEditor
 import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.common.NumberField
 import com.anjo.statisticsui.ui.common.Picker
+import com.anjo.statisticsui.ui.common.SectionCard
 import com.anjo.statisticsui.ui.common.SectionTitle
+import com.anjo.statisticsui.ui.common.TwoPanes
 import com.anjo.statisticsui.ui.common.joinWords
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_downward
 import com.composables.icons.materialsymbols.rounded.Arrow_upward
+import com.composables.icons.materialsymbols.rounded.Bar_chart
+import com.composables.icons.materialsymbols.rounded.Counter_1
+import com.composables.icons.materialsymbols.rounded.Dashboard
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Filter_alt
+import com.composables.icons.materialsymbols.rounded.Show_chart
+import com.composables.icons.materialsymbols.rounded.Speed
+import com.composables.icons.materialsymbols.rounded.Table
+import com.composables.icons.materialsymbols.rounded.Tune
 import kotlin.time.Duration
 
 private val WIDGET_TYPES = listOf("line", "area", "bar", "stat", "gauge", "table")
@@ -101,49 +116,54 @@ fun DashboardEditor(
 @Composable
 private fun EditorFields(state: DashboardEditorState) {
     val dashboard = state.dashboard
-    DashboardSettings(state)
-    ListEditor(
-        strings.variables,
-        strings.addVariable,
-        dashboard.variables,
-        { state.dashboard = dashboard.copy(variables = it) },
-        { Variable("", "dimension") },
-        { listOf(it.name, optionName(it.type)).joinWords() },
-    ) { variable, set ->
-        VariableRow(variable, state.datasetIds, state.datasets, set)
-    }
-    ErrorText(state.errors["variables"])
-
-    SectionTitle(strings.widgets)
-    dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
-    ErrorText(state.errors["widgets"])
-    TextButton(onClick = state::addWidget) {
-        Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-        Text(strings.addWidget)
-    }
+    TwoPanes(
+        start = {
+            SectionCard(strings.details, MaterialSymbols.Rounded.Tune) { DashboardSettings(state) }
+            ListEditor(
+                strings.variables,
+                strings.addVariable,
+                dashboard.variables,
+                { state.dashboard = dashboard.copy(variables = it) },
+                { Variable("", "dimension") },
+                { listOf(it.name, optionName(it.type)).joinWords() },
+                icon = MaterialSymbols.Rounded.Filter_alt,
+            ) { variable, set ->
+                VariableRow(variable, state.datasetIds, state.datasets, set)
+            }
+            ErrorText(state.errors["variables"])
+        },
+        end = {
+            SectionCard(strings.widgets, MaterialSymbols.Rounded.Dashboard) {
+                dashboard.widgets.forEachIndexed { index, widget -> WidgetEntry(state, index, widget) }
+                ErrorText(state.errors["widgets"])
+                TextButton(onClick = state::addWidget) {
+                    Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
+                    Text(strings.addWidget, Modifier.padding(start = SPACE_8))
+                }
+            }
+        },
+    )
 }
 
 @Composable
 private fun DashboardSettings(state: DashboardEditorState) {
     val dashboard = state.dashboard
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-        Field(strings.title, dashboard.title) { state.dashboard = dashboard.copy(title = it) }
-        RangePicker(strings.defaultRange, dashboard.defaultRange?.last) {
-            state.dashboard = dashboard.copy(defaultRange = it?.let(::RelativeRange))
-        }
-        NumberField(
-            strings.optional(strings.refreshEvery),
-            dashboard.refreshSeconds?.toDouble(),
-            help = strings.emptyTurnsOff,
-            error = state.errors["refresh"],
-            onBlur = { state.shown.leave("refresh") },
-        ) {
-            state.dashboard = dashboard.copy(refreshSeconds = it?.toInt())
-        }
-        Picker(strings.visibleTo, dashboard.visibility, VISIBILITIES, text = ::optionName) {
-            state.dashboard =
-                dashboard.copy(visibility = it)
-        }
+    Field(strings.title, dashboard.title) { state.dashboard = dashboard.copy(title = it) }
+    RangePicker(strings.defaultRange, dashboard.defaultRange?.last) {
+        state.dashboard = dashboard.copy(defaultRange = it?.let(::RelativeRange))
+    }
+    NumberField(
+        strings.optional(strings.refreshEvery),
+        dashboard.refreshSeconds?.toDouble(),
+        help = strings.emptyTurnsOff,
+        error = state.errors["refresh"],
+        onBlur = { state.shown.leave("refresh") },
+    ) {
+        state.dashboard = dashboard.copy(refreshSeconds = it?.toInt())
+    }
+    Picker(strings.visibleTo, dashboard.visibility, VISIBILITIES, text = ::optionName) {
+        state.dashboard =
+            dashboard.copy(visibility = it)
     }
     if (dashboard.visibility == GROUPS_VISIBILITY) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
@@ -206,36 +226,64 @@ private fun WidgetEntry(
     widget: Widget,
 ) {
     val widgets = state.dashboard.widgets
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { state.toggleWidget(index) }, modifier = Modifier.weight(1f)) {
-            Text(
-                "${widget.title.ifBlank { widget.id }} · ${optionName(widget.type)} · ${widget.w}×${widget.h}",
-                modifier = Modifier.fillMaxWidth(),
-            )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clickable(role = Role.Button) { state.toggleWidget(index) }
+                        .padding(start = SPACE_16, top = SPACE_12, bottom = SPACE_12),
+                    horizontalArrangement = Arrangement.spacedBy(SPACE_12),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(widgetIcon(widget.type), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column {
+                        Text(widget.title.ifBlank { widget.id }, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${optionName(widget.type)}, ${widget.w}×${widget.h}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                IconButton(enabled = index > 0, onClick = { state.moveWidget(index, index - 1) }) {
+                    Icon(
+                        MaterialSymbols.Rounded.Arrow_upward,
+                        contentDescription = strings.moveUp,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(enabled = index < widgets.lastIndex, onClick = { state.moveWidget(index, index + 1) }) {
+                    Icon(
+                        MaterialSymbols.Rounded.Arrow_downward,
+                        contentDescription = strings.moveDown,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { state.removeWidget(index) }) {
+                    Icon(
+                        MaterialSymbols.Rounded.Delete,
+                        contentDescription = strings.delete,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.expandedWidget == index) {
+                WidgetForm(widget, state.dashboard.variables, state.datasetIds, state.datasets) { state.updateWidget(index, it) }
+            }
         }
-        IconButton(enabled = index > 0, onClick = { state.moveWidget(index, index - 1) }) {
-            Icon(
-                MaterialSymbols.Rounded.Arrow_upward,
-                contentDescription = strings.moveUp,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(enabled = index < widgets.lastIndex, onClick = { state.moveWidget(index, index + 1) }) {
-            Icon(
-                MaterialSymbols.Rounded.Arrow_downward,
-                contentDescription = strings.moveDown,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = { state.removeWidget(index) }) {
-            Icon(MaterialSymbols.Rounded.Delete, contentDescription = strings.delete, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (state.expandedWidget == index) {
-        WidgetForm(widget, state.dashboard.variables, state.datasetIds, state.datasets) { state.updateWidget(index, it) }
-        HorizontalDivider()
     }
 }
+
+private fun widgetIcon(type: String) =
+    when (type) {
+        "bar" -> MaterialSymbols.Rounded.Bar_chart
+        "gauge" -> MaterialSymbols.Rounded.Speed
+        "stat" -> MaterialSymbols.Rounded.Counter_1
+        "table" -> MaterialSymbols.Rounded.Table
+        else -> MaterialSymbols.Rounded.Show_chart
+    }
 
 @Composable
 private fun WidgetForm(
@@ -256,26 +304,24 @@ private fun WidgetForm(
 
     fun setOptions(options: WidgetOptions) = onChange(w.copy(options = options))
 
-    Column(Modifier.padding(start = SPACE_24), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-            Field(strings.title, w.title, help = strings.variableHelp) { onChange(w.copy(title = it)) }
-            Picker(strings.type, w.type, WIDGET_TYPES, text = ::optionName) { onChange(w.copy(type = it)) }
-            Picker(strings.width, w.w.toString(), SIZES) { onChange(w.copy(w = it.toInt())) }
-            Picker(strings.height, w.h.toString(), SIZES) { onChange(w.copy(h = it.toInt())) }
+    Column(Modifier.padding(SPACE_16), verticalArrangement = Arrangement.spacedBy(SPACE_16)) {
+        Field(strings.title, w.title, help = strings.variableHelp) { onChange(w.copy(title = it)) }
+        Picker(strings.type, w.type, WIDGET_TYPES, text = ::optionName) { onChange(w.copy(type = it)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            Picker(strings.width, w.w.toString(), SIZES, Modifier.weight(1f)) { onChange(w.copy(w = it.toInt())) }
+            Picker(strings.height, w.h.toString(), SIZES, Modifier.weight(1f)) { onChange(w.copy(h = it.toInt())) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-            Picker(strings.dataset, q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
-            Picker(
-                strings.resolution,
-                q.bucket,
-                BUCKETS + variables.filter { it.type == "bucket" }.map { "$" + it.name },
-                text = ::bucketText,
-            ) {
-                setQuery(q.copy(bucket = it))
-            }
-            NumberField(strings.maxPoints, q.maxPoints.toDouble(), help = strings.maxPointsHelp) {
-                it?.let { n -> setQuery(q.copy(maxPoints = n.toInt())) }
-            }
+        Picker(strings.dataset, q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
+        Picker(
+            strings.resolution,
+            q.bucket,
+            BUCKETS + variables.filter { it.type == "bucket" }.map { "$" + it.name },
+            text = ::bucketText,
+        ) {
+            setQuery(q.copy(bucket = it))
+        }
+        NumberField(strings.maxPoints, q.maxPoints.toDouble(), help = strings.maxPointsHelp) {
+            it?.let { n -> setQuery(q.copy(maxPoints = n.toInt())) }
         }
 
         ListEditor(
@@ -317,13 +363,11 @@ private fun WidgetForm(
         }
 
         SectionTitle(strings.options)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-            Picker(strings.xAxis, o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
-            Field(strings.optional(strings.unit), o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
-            NumberField(strings.optional(strings.decimals), o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
-            NumberField(strings.optional(strings.min), o.min) { setOptions(o.copy(min = it)) }
-            NumberField(strings.optional(strings.max), o.max) { setOptions(o.copy(max = it)) }
-        }
+        Picker(strings.xAxis, o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
+        Field(strings.optional(strings.unit), o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
+        NumberField(strings.optional(strings.decimals), o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
+        NumberField(strings.optional(strings.min), o.min) { setOptions(o.copy(min = it)) }
+        NumberField(strings.optional(strings.max), o.max) { setOptions(o.copy(max = it)) }
         ListEditor(strings.colors, strings.addColor, o.colors.toList(), {
             setOptions(o.copy(colors = it.toMap()))
         }, { "" to "#4DD0E1" }, { (name, color) -> "$name $color".trim() }) { (name, color), set ->
