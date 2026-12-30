@@ -49,8 +49,8 @@ import com.anjo.statisticsui.ui.common.NumberField
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.joinWords
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_downward
@@ -81,7 +81,7 @@ fun DashboardEditor(
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+            verticalArrangement = Arrangement.spacedBy(SPACE_8),
         ) { EditorFields(state) }
         HorizontalDivider()
         ErrorText(state.error)
@@ -91,7 +91,7 @@ fun DashboardEditor(
                 TextButton(onClick = state::restoreWidget) { Text(strings.undo) }
             }
         }
-        Row(Modifier.padding(top = SMALL_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Row(Modifier.padding(top = SPACE_8), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Button(onClick = { state.save(onSave) }) { Text(strings.saveDashboard) }
             TextButton(onClick = { guard.leave(onCancel) }) { Text(strings.cancel) }
         }
@@ -126,7 +126,7 @@ private fun EditorFields(state: DashboardEditorState) {
 @Composable
 private fun DashboardSettings(state: DashboardEditorState) {
     val dashboard = state.dashboard
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         Field(strings.title, dashboard.title) { state.dashboard = dashboard.copy(title = it) }
         RangePicker(strings.defaultRange, dashboard.defaultRange?.last) {
             state.dashboard = dashboard.copy(defaultRange = it?.let(::RelativeRange))
@@ -146,7 +146,7 @@ private fun DashboardSettings(state: DashboardEditorState) {
         }
     }
     if (dashboard.visibility == GROUPS_VISIBILITY) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Text(
                 if (state.teams.isEmpty()) strings.noTeams else strings.sharedWith,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -256,14 +256,14 @@ private fun WidgetForm(
 
     fun setOptions(options: WidgetOptions) = onChange(w.copy(options = options))
 
-    Column(Modifier.padding(start = MEDIUM_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    Column(Modifier.padding(start = SPACE_24), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Field(strings.title, w.title, help = strings.variableHelp) { onChange(w.copy(title = it)) }
             Picker(strings.type, w.type, WIDGET_TYPES, text = ::optionName) { onChange(w.copy(type = it)) }
             Picker(strings.width, w.w.toString(), SIZES) { onChange(w.copy(w = it.toInt())) }
             Picker(strings.height, w.h.toString(), SIZES) { onChange(w.copy(h = it.toInt())) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Picker(strings.dataset, q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
             Picker(
                 strings.resolution,
@@ -304,8 +304,8 @@ private fun WidgetForm(
             Picker(strings.dimension, dim, dims) { set(it to allowed) }
             CsvField(strings.values, allowed, Modifier.weight(1f), help = strings.valuesHelp) { set(dim to it) }
         }
-        Text(strings.groupBy, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        SectionTitle(strings.groupBy)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             dims.forEach { dim ->
                 val on = dim in q.groupBy
                 FilterChip(
@@ -316,8 +316,8 @@ private fun WidgetForm(
             }
         }
 
-        Text(strings.options, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        SectionTitle(strings.options)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Picker(strings.xAxis, o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
             Field(strings.unit, o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
             NumberField(strings.decimals, o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }

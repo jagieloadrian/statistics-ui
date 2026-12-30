@@ -40,6 +40,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -47,10 +49,10 @@ import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.plain
-import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_32
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.validation.FieldErrors
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
@@ -78,7 +80,7 @@ fun windowWidth(): Dp =
 fun isCompact() = windowWidth() < COMPACT_MAX_WIDTH
 
 @Composable
-fun screenPadding() = if (isCompact()) SMALL_MEDIUM_PADDING else LARGE_MEDIUM_PADDING
+fun screenPadding() = if (isCompact()) SPACE_16 else SPACE_32
 
 @Composable
 fun ScreenHeader(
@@ -87,7 +89,7 @@ fun ScreenHeader(
     actions: @Composable () -> Unit = {},
 ) {
     val guard = LocalLeaveGuard.current
-    Row(Modifier.padding(bottom = SMALL_PADDING), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(bottom = SPACE_8), verticalAlignment = Alignment.CenterVertically) {
         onBack?.let { back ->
             IconButton(onClick = { guard.leave(back) }) {
                 Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back, tint = MaterialTheme.colorScheme.onSurface)
@@ -108,24 +110,27 @@ fun ScreenTitle(
         style = if (isCompact()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = modifier.semantics { heading() },
     )
 }
 
 @Composable
-fun SectionTitle(text: String) {
+fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier.padding(top = SPACE_16),
+) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = SMALL_MEDIUM_PADDING),
+        modifier = modifier.semantics { heading() },
     )
 }
 
 @Composable
 fun ErrorText(error: String?) {
     if (error != null) {
-        Row(Modifier.padding(vertical = SMALL_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Row(Modifier.padding(vertical = SPACE_8), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Icon(MaterialSymbols.Rounded.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             Text(error, color = MaterialTheme.colorScheme.error)
         }
@@ -190,10 +195,10 @@ fun CheckboxField(
     onChange: (Boolean) -> Unit,
 ) {
     Row(
-        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SMALL_PADDING),
+        Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(end = SPACE_8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(SMALL_PADDING))
+        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(SPACE_8))
         Text(label, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -289,14 +294,14 @@ fun <T> ListEditor(
 ) {
     var open by remember { mutableStateOf<Int?>(null) }
     SectionTitle(title)
-    Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         items.forEachIndexed { i, item ->
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.fillMaxWidth()) {
                     Row(
                         Modifier
                             .clickable(role = Role.Button) { open = if (open == i) null else i }
-                            .padding(start = SMALL_MEDIUM_PADDING),
+                            .padding(start = SPACE_16),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -307,7 +312,7 @@ fun <T> ListEditor(
                         Text(
                             summary(item).ifBlank { strings.notSet },
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f).padding(horizontal = SMALL_PADDING, vertical = LARGE_SMALL_PADDING),
+                            modifier = Modifier.weight(1f).padding(horizontal = SPACE_8, vertical = SPACE_12),
                         )
                         IconButton(
                             onClick = {
@@ -325,13 +330,13 @@ fun <T> ListEditor(
                     if (open == i) {
                         FlowRow(
                             Modifier.fillMaxWidth().padding(
-                                start = SMALL_MEDIUM_PADDING,
-                                end = SMALL_MEDIUM_PADDING,
-                                bottom = SMALL_PADDING,
+                                start = SPACE_16,
+                                end = SPACE_16,
+                                bottom = SPACE_8,
                             ),
                             itemVerticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                            verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                            horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                            verticalArrangement = Arrangement.spacedBy(SPACE_8),
                         ) {
                             row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
                         }

@@ -28,7 +28,7 @@ import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.PickerBox
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_8
 
 private val DIMENSION_WIDTH = 320.dp
 private val OPTION_HEIGHT = 56.dp
@@ -42,7 +42,7 @@ fun VariableBar(
     onChange: (String, VariableValue) -> Unit,
 ) {
     if (dashboard.variables.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         dashboard.variables.forEach { variable ->
             val selected = values[variable.name].orEmpty()
             when (variable.type) {
@@ -78,7 +78,7 @@ private fun DimensionPicker(
     LaunchedEffect(state.open, state.search) { state.loadOptions() }
     val value = selected.joinToString().ifBlank { strings.all }
     PickerBox(label, value, state.open, { state.open = it }, Modifier.width(DIMENSION_WIDTH), DIMENSION_WIDTH) {
-        Field(strings.search, state.search, Modifier.fillMaxWidth().padding(horizontal = SMALL_PADDING)) { state.search = it }
+        Field(strings.search, state.search, Modifier.fillMaxWidth().padding(horizontal = SPACE_8)) { state.search = it }
         ErrorText(state.options.exceptionOrNull()?.message)
         val options = state.options.getOrDefault(emptyList())
         LazyColumn(Modifier.width(DIMENSION_WIDTH).height((OPTION_HEIGHT * options.size).coerceAtMost(OPTIONS_HEIGHT))) {

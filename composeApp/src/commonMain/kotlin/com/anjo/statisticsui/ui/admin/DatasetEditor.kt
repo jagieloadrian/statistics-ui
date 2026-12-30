@@ -41,9 +41,9 @@ import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.joinWords
 import com.anjo.statisticsui.ui.common.screenPadding
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
@@ -92,7 +92,7 @@ private fun DatasetForm(
     val errors = form.errors
     GuardUnsaved(form.changed)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Field(strings.id, dataset.id, enabled = isNew, error = errors["id"], onBlur = { form.shown.leave("id") }) {
                 form.dataset = dataset.copy(id = it)
             }
@@ -136,7 +136,7 @@ private fun DatasetForm(
         Field(
             strings.retention,
             form.retention,
-            Modifier.padding(top = SMALL_MEDIUM_PADDING),
+            Modifier.padding(top = SPACE_16),
             keyboardType = KeyboardType.Number,
             help = strings.retentionHelp,
             error = errors["retention"],
@@ -145,7 +145,7 @@ private fun DatasetForm(
             form.retention = it
         }
 
-        Row(Modifier.padding(top = SMALL_MEDIUM_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Row(Modifier.padding(top = SPACE_16), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Button(onClick = { form.save(onSave) }) { Text(strings.saveDataset) }
             if (!isNew) {
                 ConfirmButton(
@@ -174,7 +174,7 @@ fun AdminListDetail(
 ) {
     val compact = isCompact()
     val guard = LocalLeaveGuard.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
         if (!compact || detail == null) {
             AdminList(
                 items,
@@ -215,7 +215,7 @@ private fun AdminList(
             Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
             Text(newText)
         }
-        Spacer(Modifier.padding(top = SMALL_PADDING))
+        Spacer(Modifier.padding(top = SPACE_8))
         items.forEach { item ->
             NavigationDrawerItem(
                 label = {

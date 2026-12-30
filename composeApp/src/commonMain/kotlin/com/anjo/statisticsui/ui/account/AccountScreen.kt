@@ -49,8 +49,8 @@ import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.ACCENTS
 import com.anjo.statisticsui.ui.theme.PreviewTheme
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Check
 import com.composables.icons.materialsymbols.rounded.Logout
@@ -76,7 +76,7 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
 
     Column(
         Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+        verticalArrangement = Arrangement.spacedBy(SPACE_8),
     ) {
         ScreenTitle(strings.account)
         state.user?.let { user ->
@@ -85,14 +85,14 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
             Detail(strings.role, optionName(user.role))
             Detail(strings.teams, user.teams.joinToString(transform = ::teamName))
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
             state.adminUrl?.let { url ->
                 OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(strings.managePeople) }
             }
             if (state.canSignOut) {
                 OutlinedButton(onClick = { state.signOut() }) {
                     Icon(MaterialSymbols.Rounded.Logout, contentDescription = null)
-                    Text(strings.signOut, Modifier.padding(start = SMALL_PADDING))
+                    Text(strings.signOut, Modifier.padding(start = SPACE_8))
                 }
             }
         }
@@ -145,8 +145,8 @@ private fun AccentPicker(
     Text(strings.colorIs(optionName(selected)), color = MaterialTheme.colorScheme.onSurface)
     FlowRow(
         Modifier.widthIn(max = FIELD_WIDTH).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-        verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+        verticalArrangement = Arrangement.spacedBy(SPACE_8),
     ) {
         ACCENTS.forEach { (name, seed) ->
             Box(
@@ -181,7 +181,7 @@ private fun AccentPicker(
 @Composable
 private fun AccentPickerPreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Column(Modifier.padding(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             AccentPicker(Prefs().accent) {}
         }
     }

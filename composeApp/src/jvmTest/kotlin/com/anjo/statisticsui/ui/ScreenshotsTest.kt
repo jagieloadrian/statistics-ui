@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -28,6 +29,7 @@ import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.FieldSpec
 import com.anjo.statisticsui.model.Measure
+import com.anjo.statisticsui.model.OidcInfo
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Rule
@@ -44,6 +46,7 @@ import com.anjo.statisticsui.ui.account.AccountScreen
 import com.anjo.statisticsui.ui.admin.DatasetsScreen
 import com.anjo.statisticsui.ui.admin.SourcesScreen
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
+import com.anjo.statisticsui.ui.login.LoginScreen
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import io.kotest.core.spec.style.FunSpec
 import io.ktor.http.HttpMethod
@@ -150,6 +153,18 @@ class ScreenshotsTest :
 
             // when and then
             shoot("shell", backend, { NavGraph(rememberNavController()) }) { awaitText("Home Assistant") }
+        }
+
+        test("login") {
+            // given
+            val backend = FakeBackend()
+            backend.reply("auth/config", AuthConfig(oidc = OidcInfo("https://idp.test", "ui", "openid")))
+
+            // when and then
+            shoot("login", backend, { LoginScreen({}) }, Polish) {
+                waitUntil(timeoutMillis = 5_000) { onAllNodes(isHeading()).fetchSemanticsNodes().isNotEmpty() }
+                awaitText("Zaloguj się przez Authentik")
+            }
         }
 
         test("forms") {

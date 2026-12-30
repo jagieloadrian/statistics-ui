@@ -43,9 +43,9 @@ import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.unitDisplay
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.LocalPrefs
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_4
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.warning
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.TimeZone
@@ -150,7 +150,7 @@ private fun StatWidget(
     labelOf: (String) -> String,
 ) {
     val values = statValues(result, labelOf)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_24), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         values.forEach { (label, value) ->
             val number = value.number()
             Column {
@@ -179,7 +179,7 @@ private fun GaugeWidget(
     val thresholds = options.thresholds.sortedBy { it.value }
 
     fun sweep(v: Double) = ((v - min) / (max - min)).coerceIn(0.0, 1.0).toFloat() * GAUGE_SWEEP
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
         values.forEach { (label, v) ->
             val color = thresholdColor(v, thresholds) ?: MaterialTheme.colorScheme.primary
             val track = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -226,7 +226,7 @@ private fun TableWidget(table: TableData) {
             (CHAR_WIDTH * maxOf(it.label.length, it.widest) + CHAR_WIDTH).coerceIn(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH)
         }
     val total = natural.fold(0.dp) { sum, width -> sum + width }
-    val gaps = SMALL_PADDING * (natural.size - 1).coerceAtLeast(0)
+    val gaps = SPACE_8 * (natural.size - 1).coerceAtLeast(0)
     BoxWithConstraints {
         val stretch = ((maxWidth - gaps) / total).coerceAtLeast(1f)
         val widths = natural.map { it * stretch }
@@ -247,7 +247,7 @@ private fun TableRow(
     widths: List<Dp>,
     header: Boolean = false,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = SMALL_SMALL_PADDING), horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = SPACE_4), horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
         cells.forEachIndexed { i, cell ->
             Text(
                 cell,

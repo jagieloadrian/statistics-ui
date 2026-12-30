@@ -23,12 +23,11 @@ import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import com.anjo.statisticsui.ui.home.HomeScreen
 import com.anjo.statisticsui.ui.login.LoginScreen
-import com.anjo.statisticsui.ui.splash.SplashScreen
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
 private const val FADE_MILLIS = 200
-private val PUBLIC_ROUTES = setOf(null, Screen.Splash.route, Screen.Login.route)
+private val PUBLIC_ROUTES = setOf(null, Screen.Login.route)
 
 @Composable
 fun NavGraph(
@@ -74,7 +73,7 @@ fun NavGraph(
             visible = route !in PUBLIC_ROUTES,
             isAdmin = session.isAdmin,
             onOpen = { screen -> guard.leave { open(screen) } },
-        ) { Routes(navController, ::reset, ::goHome) }
+        ) { Routes(navController, ::goHome) }
         LeaveDialog(guard)
     }
 }
@@ -82,18 +81,14 @@ fun NavGraph(
 @Composable
 private fun Routes(
     navController: NavHostController,
-    reset: (String) -> Unit,
     goHome: (User) -> Unit,
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Splash.route,
+        startDestination = Screen.Login.route,
         enterTransition = { fadeIn(tween(FADE_MILLIS)) },
         exitTransition = { fadeOut(tween(FADE_MILLIS)) },
     ) {
-        composable(Screen.Splash.route) {
-            SplashScreen { reset(Screen.Login.route) }
-        }
         composable(Screen.Login.route) {
             LoginScreen(onSignedIn = goHome)
         }

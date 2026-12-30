@@ -137,7 +137,6 @@ interface Strings {
     val askAdmin: String
     val waitingForBrowser: String
     val signInWithAuthentik: String
-    val slogan: String
     val newDataset: String
     val allDatasets: String
     val label: String

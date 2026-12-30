@@ -55,10 +55,10 @@ import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.XAxisKind
-import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_4
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.series
 import kotlinx.datetime.TimeZone
 import kotlin.math.abs
@@ -106,8 +106,8 @@ internal fun SeriesChart(
             PlotArea(chart, widget, colors, zone, display, maxWidth, maxHeight)
         }
         FlowRow(
-            Modifier.padding(top = SMALL_SMALL_PADDING).heightIn(max = LEGEND_MAX_HEIGHT).verticalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(LARGE_SMALL_PADDING),
+            Modifier.padding(top = SPACE_4).heightIn(max = LEGEND_MAX_HEIGHT).verticalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(SPACE_12),
         ) {
             val unit = display.unit?.let { " ($it)" }.orEmpty()
             chart.lines.forEachIndexed { i, line -> SeriesName(line.label + unit, colors[i]) }
@@ -147,7 +147,7 @@ private fun PlotArea(
     val plot =
         remember(chart, yRange, yTicks, width, height, density) {
             with(density) {
-                val gutter = SMALL_PADDING.toPx()
+                val gutter = SPACE_8.toPx()
                 val label = yTicks.firstOrNull()?.second?.size
                 val halfBar = if (bars) spacing / 2 else 0.0
                 Plot(
@@ -170,7 +170,7 @@ private fun PlotArea(
                     XAxisKind.NUMBER -> formatNumber(chart.xs.maxBy { formatNumber(it).length })
                     XAxisKind.TEXT -> chart.texts.maxBy { it.length }
                 }
-            val room = measurer.measure(widest, labelStyle).size.width + with(density) { SMALL_MEDIUM_PADDING.toPx() }
+            val room = measurer.measure(widest, labelStyle).size.width + with(density) { SPACE_16.toPx() }
             val count = (plot.area.width / room).toInt().coerceIn(1, 8)
             when (chart.kind) {
                 XAxisKind.TIME -> timeTicks(plot.xRange, count, zone)
@@ -246,7 +246,7 @@ private fun CursorValues(
         modifier =
             Modifier.layout { measurable, constraints ->
                 val box = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val gap = LARGE_SMALL_PADDING.roundToPx()
+                val gap = SPACE_12.roundToPx()
                 val right = anchor.toInt() + gap
                 val fitsRight = right + box.width <= constraints.maxWidth
                 layout(constraints.constrainWidth(box.width), box.height) {
@@ -254,10 +254,10 @@ private fun CursorValues(
                 }
             },
     ) {
-        Column(Modifier.padding(SMALL_PADDING)) {
+        Column(Modifier.padding(SPACE_8)) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             rows.sortedByDescending { it.second }.take(MAX_TOOLTIP_ROWS).forEach { (name, value, color) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalAlignment = Alignment.CenterVertically) {
                     SeriesName(name, color)
                     Text(
                         formatNumber(value, options.decimals) + unit?.let { " $it" }.orEmpty(),
@@ -278,7 +278,7 @@ private fun SeriesName(
     name: String,
     color: Color,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(SMALL_SMALL_PADDING), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(SPACE_4), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(LEGEND_DOT).background(color, CircleShape))
         Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -295,12 +295,12 @@ private fun DrawScope.drawAxes(
     yTicks.forEach { (at, label) ->
         val y = plot.y(at)
         drawLine(grid, Offset(area.left, y), Offset(area.right, y), 1.dp.toPx())
-        drawText(label, topLeft = Offset(area.left - SMALL_PADDING.toPx() - label.size.width, y - label.size.height / 2f))
+        drawText(label, topLeft = Offset(area.left - SPACE_8.toPx() - label.size.width, y - label.size.height / 2f))
     }
     drawLine(baseline, Offset(area.left, area.bottom), Offset(area.right, area.bottom), 1.dp.toPx())
     xTicks.forEach { (at, label) ->
         val x = plot.x(at)
-        drawLine(baseline, Offset(x, area.bottom), Offset(x, area.bottom + SMALL_SMALL_PADDING.toPx()), 1.dp.toPx())
+        drawLine(baseline, Offset(x, area.bottom), Offset(x, area.bottom + SPACE_4.toPx()), 1.dp.toPx())
         val left = (x - label.size.width / 2f).coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
         drawText(label, topLeft = Offset(left, size.height - label.size.height))
     }

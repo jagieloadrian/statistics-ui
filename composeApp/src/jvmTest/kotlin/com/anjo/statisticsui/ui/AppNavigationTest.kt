@@ -10,7 +10,6 @@ import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.navigation.NavGraph
 import com.anjo.statisticsui.navigation.PlatformNavigation
-import com.anjo.statisticsui.ui.splash.SplashScreen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.http.HttpStatusCode
@@ -28,20 +27,6 @@ class AppNavigationTest :
             reply("datasets", emptyList<DefinitionSummary>())
             reply("sources", emptyList<DefinitionSummary>())
             reply("me", ann)
-        }
-
-        test("splashFinishes") {
-            uiTest {
-                // given
-                var finished = false
-
-                // when
-                show(FakeBackend()) { SplashScreen { finished = true } }
-
-                // then
-                awaitText("Your data in one place")
-                waitUntil(timeoutMillis = 5_000) { finished }
-            }
         }
 
         test("localUserOpensADashboard") {

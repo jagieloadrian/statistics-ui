@@ -55,13 +55,13 @@ import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.NewDashboardDialog
-import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.LARGE_PADDING
-import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_32
+import com.anjo.statisticsui.ui.theme.SPACE_4
+import com.anjo.statisticsui.ui.theme.SPACE_56
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_forward
@@ -81,12 +81,12 @@ fun HomeScreen(
 ) {
     LaunchedEffect(Unit) { state.load() }
     Column(modifier = Modifier.fillMaxSize().padding(screenPadding())) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = MEDIUM_PADDING)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = SPACE_24)) {
             ScreenTitle(strings.dashboards, Modifier.weight(1f))
             if (state.canCreate) {
                 Button(onClick = { state.creating = true }) {
                     Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-                    Text(strings.newDashboard, Modifier.padding(start = SMALL_PADDING))
+                    Text(strings.newDashboard, Modifier.padding(start = SPACE_8))
                 }
             }
         }
@@ -94,8 +94,8 @@ fun HomeScreen(
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = CARD_MIN_WIDTH),
-            horizontalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
-            verticalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
+            horizontalArrangement = Arrangement.spacedBy(SPACE_16),
+            verticalArrangement = Arrangement.spacedBy(SPACE_16),
         ) {
             if (state.loading) {
                 item(span = FULL_LINE) { Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
@@ -142,8 +142,8 @@ private fun DashboardCard(
 ) {
     Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Row(
-            Modifier.fillMaxWidth().padding(SMALL_MEDIUM_PADDING),
-            horizontalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
+            Modifier.fillMaxWidth().padding(SPACE_16),
+            horizontalArrangement = Arrangement.spacedBy(SPACE_16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
@@ -151,7 +151,7 @@ private fun DashboardCard(
                     MaterialSymbols.Rounded.Dashboard,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(LARGE_SMALL_PADDING),
+                    modifier = Modifier.padding(SPACE_12),
                 )
             }
             Text(

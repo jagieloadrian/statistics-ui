@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.anjo.statisticsui.i18n.strings
@@ -37,8 +39,8 @@ import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.ScreenHeader
 import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
-import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
@@ -73,15 +75,15 @@ fun DashboardScreen(
                 } else {
                     FilledTonalButton(onClick = { state.editing = true }) {
                         Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
-                        Text(strings.editDashboard, Modifier.padding(start = SMALL_PADDING))
+                        Text(strings.editDashboard, Modifier.padding(start = SPACE_8))
                     }
                 }
             }
         }
         if (!state.editing) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
             ) {
                 RANGES.forEach { (label, duration) ->
                     FilterChip(
@@ -122,13 +124,13 @@ private fun DashboardView(
         )
     }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = SMALL_PADDING),
-        verticalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = SPACE_8),
+        verticalArrangement = Arrangement.spacedBy(SPACE_16),
     ) {
         val compact = isCompact()
         val rows = if (compact) dashboard.widgets.map(::listOf) else layoutRows(dashboard.widgets)
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
                 row.forEach { widget ->
                     WidgetCard(widget, state, Modifier.weight(if (compact) 1f else widget.span().toFloat()))
                 }
@@ -150,12 +152,12 @@ private fun WidgetCard(
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1)),
     ) {
-        Column(Modifier.fillMaxSize().padding(SMALL_MEDIUM_PADDING)) {
+        Column(Modifier.fillMaxSize().padding(SPACE_16)) {
             Text(
                 resolveText(widget.title.ifBlank { widget.id }, state.values),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = SMALL_PADDING),
+                modifier = Modifier.padding(bottom = SPACE_8).semantics { heading() },
             )
             val freshness = if (state.stale && widget.id in state.results) STALE_ALPHA else 1f
             Widget(widget, state.results[widget.id], state.datasets[widget.query.dataset], Modifier.weight(1f).alpha(freshness))
@@ -174,7 +176,7 @@ fun NewDashboardDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.newDashboard) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
                 Field(strings.id, state.id, help = strings.idHelp, error = state.errors["id"], onBlur = { state.shown.leave("id") }) {
                     state.id = it
                 }

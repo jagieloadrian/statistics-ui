@@ -125,7 +125,6 @@ object English : Strings {
     override val askAdmin = "Ask an admin to add you to a Statistics group in Authentik."
     override val waitingForBrowser = "Waiting for the browser…"
     override val signInWithAuthentik = "Sign in with Authentik"
-    override val slogan = "Your data in one place"
     override val newDataset = "New dataset"
     override val allDatasets = "All datasets"
     override val label = "Label"

@@ -61,9 +61,9 @@ import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.displayZone
 import com.anjo.statisticsui.ui.dashboard.shortTime
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.PreviewTheme
-import com.anjo.statisticsui.ui.theme.SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.success
 import com.anjo.statisticsui.ui.theme.warning
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -127,8 +127,8 @@ private fun SourceForm(
     val fields: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
             ) {
                 Field(
                     strings.id,
@@ -140,8 +140,8 @@ private fun SourceForm(
                 Field(strings.label, source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
             }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
+                verticalArrangement = Arrangement.spacedBy(SPACE_8),
             ) {
                 Picker(strings.dataset, source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
                 Picker(
@@ -189,7 +189,7 @@ private fun SourceForm(
                 TextButton(onClick = { asJson = true }) { Text(strings.editAsJson) }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
                 Button(onClick = { form.save(onSaved) }) { Text(strings.saveSource) }
                 if (!form.isNew) OutlinedButton(onClick = onDelete) { Text(strings.deleteSource) }
             }
@@ -201,12 +201,12 @@ private fun SourceForm(
     }
 
     if (windowWidth() < TWO_PANES_MIN_WIDTH) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SPACE_24)) {
             fields(Modifier)
             ops(Modifier)
         }
     } else {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MEDIUM_PADDING)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
             fields(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
             ops(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
         }
@@ -240,14 +240,9 @@ private fun SourceOps(
     val zone = displayZone()
     val clipboard = LocalClipboardManager.current
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-            Text(
-                strings.status,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+            SectionTitle(strings.status, Modifier.weight(1f))
             Text(strings.paused, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Switch(checked = source.paused, onCheckedChange = onPause)
             IconButton(onClick = ops::refresh) {
@@ -288,7 +283,7 @@ private fun SourceOps(
             }
         }
 
-        Text(strings.token, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        SectionTitle(strings.token)
         ConfirmButton(strings.newToken, strings.newTokenHelp, strings.createToken, ops::rotateCredential)
         ops.token?.let {
             Text(strings.copyToken, color = MaterialTheme.colorScheme.warning)
@@ -298,7 +293,7 @@ private fun SourceOps(
             }
         }
 
-        Text(strings.testMapping, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        SectionTitle(strings.testMapping)
         Field(
             strings.samplePayload,
             ops.sample,
@@ -329,7 +324,7 @@ private fun BundleDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.exportImport) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
                 Field(
                     strings.bundleJson,
                     bundle.text,
@@ -352,7 +347,7 @@ private fun BundleDialog(
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
                 OutlinedButton(onClick = bundle::export) { Text(strings.exportBundle) }
                 Button(onClick = bundle::import) { Text(strings.importBundle) }
             }
@@ -376,7 +371,7 @@ private fun StateChip(state: String) {
             optionName(state),
             color = color,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = SMALL_PADDING, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = SPACE_8, vertical = 2.dp),
         )
     }
 }
@@ -389,7 +384,7 @@ private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target els
 @Composable
 private fun MappingRowsPreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+        Column(Modifier.padding(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             ListEditor(
                 strings.mapping,
                 strings.addField,

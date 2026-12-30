@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
 import com.anjo.statisticsui.ui.common.windowWidth
-import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
-import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
-import com.anjo.statisticsui.ui.theme.SMALL_SMALL_PADDING
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_4
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Database
 import com.composables.icons.materialsymbols.rounded.Home
@@ -95,7 +95,7 @@ private fun Drawer(
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(MEDIUM_PADDING),
+            modifier = Modifier.padding(SPACE_24),
         )
         items.forEach { item ->
             NavigationDrawerItem(
@@ -103,7 +103,7 @@ private fun Drawer(
                 selected = selected == item,
                 onClick = { onOpen(item.screen) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                modifier = Modifier.padding(horizontal = LARGE_SMALL_PADDING, vertical = SMALL_SMALL_PADDING),
+                modifier = Modifier.padding(horizontal = SPACE_12, vertical = SPACE_4),
             )
         }
     }

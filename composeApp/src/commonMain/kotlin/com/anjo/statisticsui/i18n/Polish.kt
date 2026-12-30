@@ -183,7 +183,6 @@ object Polish : Strings {
     override val askAdmin = "Poproś administratora o dodanie do grupy Statistics w Authentik."
     override val waitingForBrowser = "Czekam na przeglądarkę…"
     override val signInWithAuthentik = "Zaloguj się przez Authentik"
-    override val slogan = "Twoje dane w jednym miejscu"
     override val newDataset = "Nowy zbiór danych"
     override val allDatasets = "Wszystkie zbiory danych"
     override val label = "Etykieta"
