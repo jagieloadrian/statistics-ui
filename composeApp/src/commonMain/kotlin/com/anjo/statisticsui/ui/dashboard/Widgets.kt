@@ -54,6 +54,7 @@ internal val CHART_TYPES = setOf("line", "area", "bar")
 private val UNBUCKETED = setOf("", "raw", "none")
 private val CHAR_WIDTH = 8.dp
 private val MIN_COLUMN_WIDTH = 72.dp
+private val MIN_TEXT_WIDTH = 120.dp
 private val MAX_COLUMN_WIDTH = 280.dp
 private const val GAUGE_START = 150f
 private const val GAUGE_SWEEP = 240f
@@ -217,18 +218,29 @@ private fun GaugeWidget(
     }
 }
 
+internal fun columnWidths(
+    natural: List<Dp>,
+    numeric: List<Boolean>,
+    available: Dp,
+): List<Dp> {
+    val total = natural.fold(0.dp) { sum, width -> sum + width }
+    if (total <= available) return natural.map { it * (available / total) }
+    val text = natural.filterIndexed { i, _ -> !numeric[i] }.fold(0.dp) { sum, width -> sum + width }
+    if (text == 0.dp) return natural
+    val shrink = (text - (total - available)) / text
+    return natural.mapIndexed { i, width -> if (numeric[i]) width else (width * shrink).coerceAtLeast(minOf(width, MIN_TEXT_WIDTH)) }
+}
+
 @Composable
 private fun TableWidget(table: TableData) {
     val natural =
         table.columns.map {
             (CHAR_WIDTH * maxOf(it.label.length, it.widest) + CHAR_WIDTH).coerceIn(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH)
         }
-    val total = natural.fold(0.dp) { sum, width -> sum + width }
     val gaps = SPACE_8 * (natural.size - 1).coerceAtLeast(0)
     BoxWithConstraints {
-        val stretch = ((maxWidth - gaps) / total).coerceAtLeast(1f)
-        val widths = natural.map { it * stretch }
-        Column(Modifier.horizontalScroll(rememberScrollState()).width(total * stretch + gaps)) {
+        val widths = columnWidths(natural, table.columns.map { it.numeric }, maxWidth - gaps)
+        Column(Modifier.horizontalScroll(rememberScrollState()).width(widths.fold(gaps) { sum, width -> sum + width })) {
             TableRow(table.columns.map { it.label }, table.columns, widths, header = true)
             HorizontalDivider()
             LazyColumn(Modifier.weight(1f)) {
