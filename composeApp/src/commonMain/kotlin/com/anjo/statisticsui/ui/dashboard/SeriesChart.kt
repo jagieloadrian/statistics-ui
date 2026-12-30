@@ -109,7 +109,7 @@ internal fun SeriesChart(
             horizontalArrangement = Arrangement.spacedBy(LARGE_SMALL_PADDING),
         ) {
             val unit = display.unit?.let { " ($it)" }.orEmpty()
-            chart.lines.forEachIndexed { i, line -> SeriesName(line.name + unit, colors[i]) }
+            chart.lines.forEachIndexed { i, line -> SeriesName(line.label + unit, colors[i]) }
         }
     }
 }
@@ -182,7 +182,7 @@ private fun PlotArea(
     val summary =
         chart.lines.joinToString { line ->
             val ys = line.points.map { it.y }
-            if (ys.isEmpty()) line.name else "${line.name}: ${formatNumber(ys.min())} – ${formatNumber(ys.max())}"
+            if (ys.isEmpty()) line.label else "${line.label}: ${formatNumber(ys.min())} – ${formatNumber(ys.max())}"
         }
     Canvas(
         Modifier
@@ -214,7 +214,7 @@ private fun PlotArea(
     cursor?.let { x ->
         val rows =
             chart.lines.mapIndexedNotNull { i, line ->
-                line.points.firstOrNull { it.x == x }?.let { Triple(line.name, it.y, colors[i]) }
+                line.points.firstOrNull { it.x == x }?.let { Triple(line.label, it.y, colors[i]) }
             }
         Canvas(Modifier.fillMaxSize()) {
             val px = plot.x(x)

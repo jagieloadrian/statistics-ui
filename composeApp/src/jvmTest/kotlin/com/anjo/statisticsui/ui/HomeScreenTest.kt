@@ -109,7 +109,7 @@ class HomeScreenTest :
                 click("Create dashboard")
 
                 // then
-                awaitText("No widgets yet. Use Edit to add one.")
+                awaitText("No widgets yet. Use Edit dashboard to add one.")
                 backend.sent(HttpMethod.Put, "dashboards/energy").single().body shouldContain "\"title\":\"Energy use\""
             }
         }

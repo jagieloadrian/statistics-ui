@@ -105,13 +105,13 @@ class DashboardScreenTest :
 
                 // then
                 awaitText("Temp in Krakow")
-                awaitText("Krakow · temp")
+                awaitText("Krakow · Temp")
                 awaitText("22.5 °C")
                 awaitText("22.5")
                 awaitText("Widget type 'pie' is not supported yet")
-                awaitText("Bucket: 1h")
+                awaitText("Every 1 h")
                 awaitText("Krakow")
-                awaitText("temp")
+                awaitText("City")
             }
         }
 
@@ -121,11 +121,11 @@ class DashboardScreenTest :
                 val backend = FakeBackend()
                 backend.weather()
                 show(backend) { DashboardScreen("d1", rememberNavController()) }
-                awaitText("city: Krakow")
+                awaitText("Krakow")
                 backend.reply("datasets/weather/dimensions/city/values", listOf(krakow, gdansk))
 
                 // when
-                click("city: Krakow")
+                click("City")
                 awaitText("Gdansk")
                 type("Search", "Gd")
 
@@ -141,8 +141,8 @@ class DashboardScreenTest :
                 awaitText("Temp in Gdansk")
 
                 // when
-                pick("bucket", "1d")
-                click("Last 1h")
+                pick("Resolution", "1 d")
+                click("1 hour")
 
                 // then
                 waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"1d\"" in it.body } }
@@ -169,14 +169,14 @@ class DashboardScreenTest :
                     QueryResult(series = listOf(Series(columns = listOf("ts", "temp"), rows = emptyList()))),
                     HttpMethod.Post,
                 )
-                click("Last 1h")
+                click("1 hour")
 
                 // then
                 awaitText("No data in range")
 
                 // when
                 backend.fail("query", HttpStatusCode.InternalServerError, "Database down", HttpMethod.Post)
-                click("Last 30d")
+                click("30 days")
 
                 // then
                 awaitText("Database down")

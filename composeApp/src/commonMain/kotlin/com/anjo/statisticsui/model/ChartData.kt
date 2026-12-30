@@ -9,6 +9,7 @@ internal data class ChartLine(
     val name: String,
     val column: String,
     val points: List<ChartPoint>,
+    val label: String = name,
 )
 
 internal enum class XAxisKind { TIME, NUMBER, TEXT }

@@ -10,26 +10,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.anjo.statisticsui.model.Dashboard
-import com.anjo.statisticsui.model.QueryResult
-import com.anjo.statisticsui.model.VariableValue
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
@@ -43,8 +43,9 @@ import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-private val RANGES = listOf("1h" to 1.hours, "24h" to 1.days, "7d" to 7.days, "30d" to 30.days)
+private val RANGES = listOf("1 hour" to 1.hours, "24 hours" to 1.days, "7 days" to 7.days, "30 days" to 30.days)
 private val ROW_HEIGHT = 80.dp
+private const val STALE_ALPHA = 0.4f
 
 @Composable
 fun DashboardScreen(
@@ -59,9 +60,15 @@ fun DashboardScreen(
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
         ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, navController) {
             if (!state.editing && dashboard?.canEdit == true) {
-                Button(onClick = { state.editing = true }) {
-                    Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
-                    Text("Edit dashboard")
+                if (isCompact()) {
+                    IconButton(onClick = { state.editing = true }) {
+                        Icon(MaterialSymbols.Rounded.Edit, contentDescription = "Edit dashboard")
+                    }
+                } else {
+                    FilledTonalButton(onClick = { state.editing = true }) {
+                        Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
+                        Text("Edit dashboard", Modifier.padding(start = SMALL_PADDING))
+                    }
                 }
             }
         }
@@ -71,7 +78,7 @@ fun DashboardScreen(
                     FilterChip(
                         selected = state.range == duration,
                         onClick = { state.range = duration },
-                        label = { Text("Last $label") },
+                        label = { Text(label) },
                     )
                 }
             }
@@ -87,7 +94,7 @@ fun DashboardScreen(
             }
 
             else -> {
-                DashboardView(dashboard, state.values, state.results, onSelect = state::select)
+                DashboardView(dashboard, state)
             }
         }
     }
@@ -96,12 +103,15 @@ fun DashboardScreen(
 @Composable
 private fun DashboardView(
     dashboard: Dashboard,
-    values: Map<String, VariableValue>,
-    results: Map<String, Result<QueryResult>>,
-    onSelect: (String, VariableValue) -> Unit,
+    state: DashboardState,
 ) {
-    VariableBar(dashboard, values, onSelect)
-    if (dashboard.widgets.isEmpty()) Text("No widgets yet. Use Edit to add one.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    VariableBar(dashboard, state.values, state.datasets, onChange = state::select)
+    if (dashboard.widgets.isEmpty()) {
+        Text(
+            "No widgets yet. Use Edit dashboard to add one.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = SMALL_PADDING),
         verticalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING),
@@ -111,7 +121,7 @@ private fun DashboardView(
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SMALL_MEDIUM_PADDING)) {
                 row.forEach { widget ->
-                    WidgetCard(widget, values, results[widget.id], Modifier.weight(if (compact) 1f else widget.span().toFloat()))
+                    WidgetCard(widget, state, Modifier.weight(if (compact) 1f else widget.span().toFloat()))
                 }
                 val free = if (compact) 0 else COLUMNS - row.sumOf { it.span() }
                 if (free > 0) Spacer(Modifier.weight(free.toFloat()))
@@ -123,23 +133,23 @@ private fun DashboardView(
 @Composable
 private fun WidgetCard(
     widget: Widget,
-    values: Map<String, VariableValue>,
-    result: Result<QueryResult>?,
+    state: DashboardState,
     modifier: Modifier,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1)),
     ) {
         Column(Modifier.fillMaxSize().padding(SMALL_MEDIUM_PADDING)) {
             Text(
-                resolveText(widget.title.ifBlank { widget.id }, values),
+                resolveText(widget.title.ifBlank { widget.id }, state.values),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = SMALL_PADDING),
             )
-            Widget(widget, result, Modifier.weight(1f))
+            val freshness = if (state.stale && widget.id in state.results) STALE_ALPHA else 1f
+            Widget(widget, state.results[widget.id], state.datasets[widget.query.dataset], Modifier.weight(1f).alpha(freshness))
         }
     }
 }

@@ -13,17 +13,22 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.model.Dashboard
+import com.anjo.statisticsui.model.Dataset
+import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
+import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.User
+import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.ui.dashboard.DashboardScreen
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import io.kotest.core.spec.style.FunSpec
 import io.ktor.http.HttpMethod
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import javax.imageio.ImageIO
@@ -106,13 +111,64 @@ class ScreenshotsTest :
 
             // when and then
             shoot("charts", backend, { DashboardScreen("charts", rememberNavController()) }) {
-                awaitText("temperature")
+                awaitText("Temperature")
                 waitUntil(timeoutMillis = 5_000) {
-                    onAllNodes(hasContentDescription("temperature", substring = true)).fetchSemanticsNodes().size == 3
+                    onAllNodes(hasContentDescription("Temperature", substring = true)).fetchSemanticsNodes().size == 3
                 }
-                onAllNodes(hasContentDescription("temperature", substring = true))[0]
+                onAllNodes(hasContentDescription("Temperature", substring = true))[0]
                     .performMouseInput { moveTo(Offset(width * 0.3f, height / 2f)) }
                 awaitText("12-30 ", substring = true)
+            }
+        }
+
+        test("homeAssistant") {
+            // given
+            val entities =
+                listOf("sensor.living_room_temperature", "sensor.ananas_soil_moisture", "sensor.boiler_state") +
+                    List(20) { "sensor.device_$it" }
+            val table =
+                QueryResult(
+                    "none",
+                    entities.mapIndexed { i, entity ->
+                        Series(
+                            mapOf("entity" to entity),
+                            listOf("lastSeen", "mean", "state"),
+                            listOf(listOf(JsonPrimitive("2026-12-30T16:35:00Z"), JsonPrimitive(20.5 + i), JsonNull)),
+                        )
+                    },
+                )
+            val home =
+                Dashboard(
+                    id = "home",
+                    title = "Home Assistant",
+                    variables =
+                        listOf(
+                            Variable("entity", "dimension", dataset = "home", dimension = "entity"),
+                            Variable("bucket", "bucket", options = listOf("raw", "1h", "1d"), default = "1h"),
+                        ),
+                    widgets =
+                        listOf(
+                            Widget("entities", "Entities", "table", w = 12, h = 3, query = Query("home", bucket = "none")),
+                            Widget("stats", "Summary", "stat", w = 12, h = 2, query = Query("home", bucket = "none")),
+                        ),
+                    canEdit = true,
+                )
+            val backend = FakeBackend()
+            backend.session.signIn("t1", ann)
+            backend.reply("dashboards/home", home)
+            backend.reply("datasets/home", Dataset(id = "home", measures = listOf(Measure("mean", label = "Average"))))
+            backend.reply("query", table.copy(series = table.series), HttpMethod.Post)
+            backend.reply(
+                "datasets/home/dimensions/entity/values",
+                entities.map { DimensionValue(it, "2026-12-01T00:00:00Z", "2026-12-30T16:35:00Z", 9576) },
+            )
+
+            // when and then
+            shoot("home", backend, { DashboardScreen("home", rememberNavController()) }) { awaitText("Average") }
+            shoot("home-menu", backend, { DashboardScreen("home", rememberNavController()) }) {
+                awaitText("Average")
+                click("Entity")
+                awaitText("Last seen 12-30", substring = true)
             }
         }
     })

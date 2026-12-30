@@ -39,6 +39,7 @@ internal fun lineChartData(
     result: QueryResult,
     xColumn: String = "ts",
     display: UnitDisplay = UnitDisplay(null),
+    labelOf: (String) -> String = { it },
 ): LineChartData? {
     val raw =
         result.series.flatMap { s ->
@@ -47,7 +48,9 @@ internal fun lineChartData(
                 emptyList()
             } else {
                 s.columns.indices.filter { it != x && s.columns[it] != "ts" }.map { c ->
-                    ChartLine((s.dims.values + s.columns[c]).joinToString(" · "), s.columns[c], emptyList()) to
+                    val name = (s.dims.values + s.columns[c]).joinToString(" · ")
+                    val label = (s.dims.values + labelOf(s.columns[c])).joinToString(" · ")
+                    ChartLine(name, s.columns[c], emptyList(), label) to
                         s.rows.mapNotNull { r -> r[c].number()?.let { r[x].text() to display.convert(it) } }
                 }
             }

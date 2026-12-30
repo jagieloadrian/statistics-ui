@@ -1,6 +1,7 @@
 package com.anjo.statisticsui.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -95,7 +96,7 @@ fun ScreenTitle(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.headlineMedium,
+        style = if (isCompact()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
@@ -211,17 +212,38 @@ fun ConfirmButton(
     ) { Text(if (armed) confirmText else text) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Picker(
     label: String,
     value: String,
     options: List<String>,
     modifier: Modifier = Modifier,
+    text: (String) -> String = { it },
     onSelect: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier.width(PICKER_WIDTH)) {
+    PickerBox(label, text(value), open, { open = it }, modifier.width(PICKER_WIDTH)) {
+        options.forEach { option ->
+            DropdownMenuItem(text = { Text(text(option)) }, onClick = {
+                open = false
+                onSelect(option)
+            })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PickerBox(
+    label: String,
+    value: String,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    menuWidth: Dp = Dp.Unspecified,
+    menu: @Composable ColumnScope.() -> Unit,
+) {
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = onOpenChange, modifier = modifier) {
         OutlinedTextField(
             value = value,
             onValueChange = {},
@@ -231,14 +253,13 @@ fun Picker(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = {
-                    open = false
-                    onSelect(option)
-                })
-            }
-        }
+        ExposedDropdownMenu(
+            expanded = open,
+            onDismissRequest = { onOpenChange(false) },
+            modifier = Modifier.width(menuWidth),
+            matchAnchorWidth = menuWidth == Dp.Unspecified,
+            content = menu,
+        )
     }
 }
 

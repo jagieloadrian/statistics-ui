@@ -1,6 +1,9 @@
 package com.anjo.statisticsui
 
 import androidx.compose.ui.graphics.Color
+import com.anjo.statisticsui.model.Dataset
+import com.anjo.statisticsui.model.Dimension
+import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
@@ -11,12 +14,16 @@ import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.platformJson
+import com.anjo.statisticsui.ui.dashboard.bucketText
 import com.anjo.statisticsui.ui.dashboard.format
 import com.anjo.statisticsui.ui.dashboard.formatValue
+import com.anjo.statisticsui.ui.dashboard.humanize
+import com.anjo.statisticsui.ui.dashboard.labelOf
 import com.anjo.statisticsui.ui.dashboard.number
 import com.anjo.statisticsui.ui.dashboard.parseColor
 import com.anjo.statisticsui.ui.dashboard.shortTime
 import com.anjo.statisticsui.ui.dashboard.statValues
+import com.anjo.statisticsui.ui.dashboard.tableData
 import com.anjo.statisticsui.ui.dashboard.thresholdColor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -46,6 +53,27 @@ class WidgetLogicTest :
 
             // when and then
             statValues(result) shouldBe listOf("Krakow · temp" to JsonPrimitive(2))
+        }
+
+        test("tableDropsEmptyColumnsAndMarksNumbers") {
+            // given
+            val dataset =
+                Dataset(id = "home", measures = listOf(Measure("mean", label = "Average")), dimensions = listOf(Dimension("entity")))
+            val row = listOf(JsonPrimitive("2026-10-27T12:30:00Z"), JsonPrimitive(21.5), JsonNull)
+            val result = QueryResult(series = listOf(Series(mapOf("entity" to "lamp"), listOf("lastSeen", "mean", "state"), listOf(row))))
+
+            // when
+            val table = tableData(result, labelOf = dataset::labelOf)
+
+            // then
+            table.columns.map { it.label to it.numeric } shouldBe listOf("Entity" to false, "Last seen" to false, "Average" to true)
+            table.rows shouldBe listOf(listOf("lamp", "10-27 12:30", "21.5"))
+        }
+
+        test("namesAndBucketsReadLikeWords") {
+            // when and then
+            listOf("attackRate_last", "ts", "peakInfected").map(::humanize) shouldBe listOf("Attack rate last", "Ts", "Peak infected")
+            listOf("5m", "1h", "1d", "raw", "auto").map(::bucketText) shouldBe listOf("5 min", "1 h", "1 d", "All points", "Auto")
         }
 
         test("valuesFormatByType") {

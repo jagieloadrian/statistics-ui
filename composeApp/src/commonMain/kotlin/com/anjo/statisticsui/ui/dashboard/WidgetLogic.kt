@@ -1,6 +1,7 @@
 package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.ui.graphics.Color
+import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
@@ -18,12 +19,78 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 
-internal fun statValues(result: QueryResult): List<Pair<String, JsonElement>> =
+internal class TableColumn(
+    val label: String,
+    val numeric: Boolean,
+    val widest: Int,
+)
+
+internal class TableData(
+    val columns: List<TableColumn>,
+    val rows: List<List<String>>,
+)
+
+internal fun tableData(
+    result: QueryResult,
+    decimals: Int? = null,
+    zone: TimeZone = TimeZone.UTC,
+    labelOf: (String) -> String = { it },
+): TableData {
+    val dims = result.series.flatMap { it.dims.keys }.distinct()
+    val names = dims + result.series.flatMap { it.columns }.distinct()
+    val cells =
+        result.series.flatMap { s ->
+            s.rows.map { row -> names.map { name -> s.dims[name]?.let(::JsonPrimitive) ?: row.getOrNull(s.columns.indexOf(name)) } }
+        }
+    val filled = names.indices.filter { i -> i < dims.size || cells.any { it[i] != null && it[i] !is JsonNull } }
+    val rows = cells.map { row -> filled.map { row[it]?.format(decimals, zone).orEmpty() } }
+    return TableData(
+        filled.mapIndexed { column, i ->
+            val label = labelOf(names[i])
+            TableColumn(label, cells.all { it[i].isNumberOrMissing() }, rows.maxOfOrNull { it[column].length } ?: 0)
+        },
+        rows,
+    )
+}
+
+private fun JsonElement?.isNumberOrMissing() =
+    this == null || this is JsonNull || (this is JsonPrimitive && !isString && doubleOrNull != null)
+
+private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|_")
+
+internal fun humanize(name: String) = name.split(WORD_BREAK).joinToString(" ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
+
+internal fun Dataset?.labelOf(column: String): String =
+    this
+        ?.measures
+        ?.firstOrNull { it.name == column }
+        ?.label
+        ?.ifBlank { null }
+        ?: this
+            ?.dimensions
+            ?.firstOrNull { it.name == column }
+            ?.label
+            ?.ifBlank { null }
+        ?: humanize(column)
+
+private val BUCKET_UNITS = mapOf('m' to "min", 'h' to "h", 'd' to "d")
+
+internal fun bucketText(bucket: String): String =
+    BUCKET_UNITS[bucket.lastOrNull()]?.takeIf { bucket.dropLast(1).toIntOrNull() != null }?.let { "${bucket.dropLast(1)} $it" }
+        ?: when (bucket) {
+            "raw" -> "All points"
+            else -> humanize(bucket)
+        }
+
+internal fun statValues(
+    result: QueryResult,
+    labelOf: (String) -> String = { it },
+): List<Pair<String, JsonElement>> =
     result.series.flatMap { s ->
         val row = s.rows.lastOrNull() ?: return@flatMap emptyList()
         s.columns.indices
             .filter { s.columns[it] != "ts" }
-            .map { c -> (s.dims.values + s.columns[c]).joinToString(" · ") to row[c] }
+            .map { c -> (s.dims.values + labelOf(s.columns[c])).joinToString(" · ") to row[c] }
     }
 
 internal fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()

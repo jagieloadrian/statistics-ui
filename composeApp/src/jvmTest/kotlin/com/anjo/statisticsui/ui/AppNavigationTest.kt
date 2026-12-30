@@ -55,7 +55,7 @@ class AppNavigationTest :
                 click("Energy")
 
                 // then
-                awaitText("No widgets yet. Use Edit to add one.")
+                awaitText("No widgets yet. Use Edit dashboard to add one.")
                 awaitText("Energy use")
             }
         }
