@@ -132,7 +132,7 @@ private fun DashboardSettings(state: DashboardEditorState) {
             state.dashboard = dashboard.copy(defaultRange = it?.let(::RelativeRange))
         }
         NumberField(
-            strings.refreshEvery,
+            strings.optional(strings.refreshEvery),
             dashboard.refreshSeconds?.toDouble(),
             help = strings.emptyTurnsOff,
             error = state.errors["refresh"],
@@ -164,13 +164,13 @@ private fun DashboardSettings(state: DashboardEditorState) {
 }
 
 @Composable
-private fun RowScope.VariableRow(
+private fun VariableRow(
     variable: Variable,
     datasetIds: List<String>,
     datasets: Map<String, Dataset>,
     set: (Variable) -> Unit,
 ) {
-    Field(strings.name, variable.name, Modifier.weight(1f)) { set(variable.copy(name = it)) }
+    Field(strings.name, variable.name) { set(variable.copy(name = it)) }
     Picker(strings.type, variable.type, VARIABLE_TYPES, text = ::optionName) { set(variable.copy(type = it)) }
     when (variable.type) {
         "dimension" -> {
@@ -186,7 +186,7 @@ private fun RowScope.VariableRow(
         }
 
         "bucket" -> {
-            CsvField(strings.options, variable.options, Modifier.weight(2f), help = strings.resolutionsHelp) {
+            CsvField(strings.options, variable.options, help = strings.resolutionsHelp) {
                 set(variable.copy(options = it))
             }
             Picker(
@@ -291,7 +291,7 @@ private fun WidgetForm(
             if (m.agg == "at_max" || m.agg == "at_min") {
                 Picker(strings.byMeasure, m.by.orEmpty(), measures) { set(m.copy(by = it)) }
             }
-            Field(strings.alias, m.alias.orEmpty(), Modifier.weight(1f)) { set(m.copy(alias = it.trim().ifBlank { null })) }
+            Field(strings.optional(strings.alias), m.alias.orEmpty()) { set(m.copy(alias = it.trim().ifBlank { null })) }
         }
         ListEditor(
             strings.filter,
@@ -302,7 +302,7 @@ private fun WidgetForm(
             { (dim, allowed) -> "$dim: ${allowed.joinToString()}" },
         ) { (dim, allowed), set ->
             Picker(strings.dimension, dim, dims) { set(it to allowed) }
-            CsvField(strings.values, allowed, Modifier.weight(1f), help = strings.valuesHelp) { set(dim to it) }
+            CsvField(strings.values, allowed, help = strings.valuesHelp) { set(dim to it) }
         }
         SectionTitle(strings.groupBy)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
@@ -319,16 +319,16 @@ private fun WidgetForm(
         SectionTitle(strings.options)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
             Picker(strings.xAxis, o.x ?: "ts", fields) { setOptions(o.copy(x = it.takeUnless { x -> x == "ts" })) }
-            Field(strings.unit, o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
-            NumberField(strings.decimals, o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
-            NumberField(strings.min, o.min) { setOptions(o.copy(min = it)) }
-            NumberField(strings.max, o.max) { setOptions(o.copy(max = it)) }
+            Field(strings.optional(strings.unit), o.unit.orEmpty()) { setOptions(o.copy(unit = it.ifBlank { null })) }
+            NumberField(strings.optional(strings.decimals), o.decimals?.toDouble()) { setOptions(o.copy(decimals = it?.toInt())) }
+            NumberField(strings.optional(strings.min), o.min) { setOptions(o.copy(min = it)) }
+            NumberField(strings.optional(strings.max), o.max) { setOptions(o.copy(max = it)) }
         }
         ListEditor(strings.colors, strings.addColor, o.colors.toList(), {
             setOptions(o.copy(colors = it.toMap()))
         }, { "" to "#4DD0E1" }, { (name, color) -> "$name $color".trim() }) { (name, color), set ->
-            Field(strings.seriesOrMeasure, name, Modifier.weight(1f)) { set(it to color) }
-            Field(strings.color, color, Modifier.weight(1f), help = "#RRGGBB") { set(name to it) }
+            Field(strings.seriesOrMeasure, name) { set(it to color) }
+            Field(strings.color, color, help = "#RRGGBB") { set(name to it) }
         }
         ListEditor(
             strings.thresholds,
@@ -338,8 +338,8 @@ private fun WidgetForm(
             { Threshold(0.0, "#EF5350") },
             { "${formatNumber(it.value)}: ${it.color}" },
         ) { t, set ->
-            NumberField(strings.fromValue, t.value, Modifier.weight(1f)) { it?.let { v -> set(t.copy(value = v)) } }
-            Field(strings.color, t.color, Modifier.weight(1f), help = "#RRGGBB") { set(t.copy(color = it)) }
+            NumberField(strings.fromValue, t.value) { it?.let { v -> set(t.copy(value = v)) } }
+            Field(strings.color, t.color, help = "#RRGGBB") { set(t.copy(color = it)) }
         }
     }
 }

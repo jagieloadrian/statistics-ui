@@ -112,7 +112,7 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
             save(prefs.copy(homeDashboard = it.takeUnless { home -> home == NO_HOME }))
         }
         Field(
-            strings.timeZone,
+            strings.optional(strings.timeZone),
             prefs.timeZone.orEmpty(),
             Modifier.widthIn(max = FIELD_WIDTH).fillMaxWidth(),
             help = strings.timeZoneHelp,

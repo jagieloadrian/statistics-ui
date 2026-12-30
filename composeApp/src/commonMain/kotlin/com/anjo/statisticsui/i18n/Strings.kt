@@ -222,6 +222,8 @@ interface Strings {
 
     fun unknownVariable(name: String): String
 
+    fun optional(label: String): String
+
     fun every(period: String): String
 
     fun colorIs(color: String): String

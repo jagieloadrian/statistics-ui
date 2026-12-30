@@ -221,7 +221,7 @@ class ScreenshotsTest :
                 awaitText("Climate")
                 click("Climate")
                 click("temperature, °C")
-                awaitText("Unit")
+                awaitText("Unit (optional)")
             }
             shoot("account", backend, { AppShell("account", true, true, {}) { AccountScreen() } }) { awaitText("Preferences") }
             shoot("editor", backend, { AppShell("dashboard", true, true, {}) { DashboardScreen("charts", rememberNavController()) } }) {

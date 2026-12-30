@@ -30,6 +30,7 @@ import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.PickerBox
 import com.anjo.statisticsui.ui.theme.SPACE_8
 
+private val RESOLUTION_WIDTH = 216.dp
 private val DIMENSION_WIDTH = 320.dp
 private val OPTION_HEIGHT = 56.dp
 private val OPTIONS_HEIGHT = 336.dp
@@ -59,6 +60,7 @@ fun VariableBar(
                         strings.resolution,
                         selected.firstOrNull().orEmpty(),
                         variable.options,
+                        Modifier.width(RESOLUTION_WIDTH),
                         text = ::bucketText,
                     ) { onChange(variable.name, listOf(it)) }
                 }

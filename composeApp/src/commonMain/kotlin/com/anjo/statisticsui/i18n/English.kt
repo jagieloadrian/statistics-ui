@@ -58,7 +58,7 @@ object English : Strings {
     override val theme = "Theme"
     override val units = "Units"
     override val startScreen = "Start screen"
-    override val timeZone = "Time zone (optional)"
+    override val timeZone = "Time zone"
     override val timeZoneHelp = "For example Europe/Warsaw. Leave empty to use this device's time zone."
     override val saved = "Saved"
     override val saveDashboard = "Save dashboard"
@@ -209,6 +209,8 @@ object English : Strings {
     override fun unsupportedWidget(type: String) = "Widget type '$type' is not supported yet"
 
     override fun unknownVariable(name: String) = "Unknown variable \$$name"
+
+    override fun optional(label: String) = "$label (optional)"
 
     override fun every(period: String) = "Every $period"
 

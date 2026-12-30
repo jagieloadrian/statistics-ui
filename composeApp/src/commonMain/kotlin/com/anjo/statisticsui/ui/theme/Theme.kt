@@ -48,8 +48,8 @@ fun accentScheme(
     val s = Palette(hue, 10.0)
     val t = Palette(hue + 60, 20.0)
     val e = Palette(36.0, 74.0)
-    val n = Palette(hue, 2.5)
-    val nv = Palette(hue, 4.0)
+    val n = Palette(hue, 5.0)
+    val nv = Palette(hue, 7.0)
 
     fun Palette.tone(
         light: Int,
@@ -74,9 +74,9 @@ fun accentScheme(
         onError = e.tone(100, 20),
         errorContainer = e.tone(90, 30),
         onErrorContainer = e.tone(10, 90),
-        background = n.tone(98, 6),
+        background = n.tone(94, 6),
         onBackground = n.tone(10, 90),
-        surface = n.tone(98, 6),
+        surface = n.tone(94, 6),
         onSurface = n.tone(10, 90),
         surfaceVariant = nv.tone(90, 30),
         onSurfaceVariant = nv.tone(30, 80),
@@ -86,13 +86,13 @@ fun accentScheme(
         outline = nv.tone(50, 60),
         outlineVariant = nv.tone(80, 30),
         scrim = Color.Black,
-        surfaceDim = n.tone(87, 6),
+        surfaceDim = n.tone(86, 6),
         surfaceBright = n.tone(98, 24),
         surfaceContainerLowest = n.tone(100, 4),
-        surfaceContainerLow = n.tone(96, 10),
-        surfaceContainer = n.tone(94, 12),
-        surfaceContainerHigh = n.tone(92, 17),
-        surfaceContainerHighest = n.tone(90, 22),
+        surfaceContainerLow = n.tone(99, 12),
+        surfaceContainer = n.tone(97, 15),
+        surfaceContainerHigh = n.tone(96, 19),
+        surfaceContainerHighest = n.tone(91, 25),
     )
 }
 

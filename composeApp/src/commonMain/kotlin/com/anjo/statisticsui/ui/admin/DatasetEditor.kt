@@ -96,7 +96,7 @@ private fun DatasetForm(
             Field(strings.id, dataset.id, enabled = isNew, error = errors["id"], onBlur = { form.shown.leave("id") }) {
                 form.dataset = dataset.copy(id = it)
             }
-            Field(strings.label, dataset.label.orEmpty()) { form.dataset = dataset.copy(label = it.ifBlank { null }) }
+            Field(strings.optional(strings.label), dataset.label.orEmpty()) { form.dataset = dataset.copy(label = it.ifBlank { null }) }
         }
 
         ListEditor(
@@ -107,10 +107,10 @@ private fun DatasetForm(
             { Measure("") },
             { listOfNotNull(it.name, it.label, it.unit).joinWords() },
         ) { measure, set ->
-            Field(strings.name, measure.name, Modifier.weight(1f)) { set(measure.copy(name = it)) }
+            Field(strings.name, measure.name) { set(measure.copy(name = it)) }
             Picker(strings.type, measure.type, MEASURE_TYPES, text = ::optionName) { set(measure.copy(type = it)) }
-            Field(strings.unit, measure.unit.orEmpty(), Modifier.weight(1f)) { set(measure.copy(unit = it.ifBlank { null })) }
-            Field(strings.label, measure.label.orEmpty(), Modifier.weight(1f)) { set(measure.copy(label = it.ifBlank { null })) }
+            Field(strings.optional(strings.unit), measure.unit.orEmpty()) { set(measure.copy(unit = it.ifBlank { null })) }
+            Field(strings.optional(strings.label), measure.label.orEmpty()) { set(measure.copy(label = it.ifBlank { null })) }
         }
 
         ListEditor(
@@ -121,20 +121,20 @@ private fun DatasetForm(
             { Dimension("") },
             { listOfNotNull(it.name, it.label).joinWords() },
         ) { dimension, set ->
-            Field(strings.name, dimension.name, Modifier.weight(1f)) { set(dimension.copy(name = it)) }
-            Field(strings.label, dimension.label.orEmpty(), Modifier.weight(1f)) { set(dimension.copy(label = it.ifBlank { null })) }
+            Field(strings.name, dimension.name) { set(dimension.copy(name = it)) }
+            Field(strings.optional(strings.label), dimension.label.orEmpty()) { set(dimension.copy(label = it.ifBlank { null })) }
         }
 
         ListEditor(strings.calculatedMeasures, strings.addCalculatedMeasure, form.calculated, {
             form.calculated = it
         }, { "" to "" }, { (name, expression) -> if (name.isBlank()) expression else "$name = $expression" }) { (name, expression), set ->
-            Field(strings.name, name, Modifier.weight(1f)) { set(it to expression) }
-            Field(strings.expression, expression, Modifier.weight(3f), help = strings.expressionHelp) { set(name to it) }
+            Field(strings.name, name) { set(it to expression) }
+            Field(strings.expression, expression, help = strings.expressionHelp) { set(name to it) }
         }
 
         ErrorText(errors["names"])
         Field(
-            strings.retention,
+            strings.optional(strings.retention),
             form.retention,
             Modifier.padding(top = SPACE_16),
             keyboardType = KeyboardType.Number,

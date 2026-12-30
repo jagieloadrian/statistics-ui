@@ -1,0 +1,72 @@
+package com.anjo.statisticsui.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.ui.theme.PreviewTheme
+import com.anjo.statisticsui.ui.theme.SPACE_12
+import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_8
+
+private val BADGE_SIZE = 40.dp
+
+@Composable
+fun cardColors(selected: Boolean = false) =
+    CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.run { if (selected) secondaryContainer else surfaceContainerLow },
+        contentColor = MaterialTheme.colorScheme.run { if (selected) onSecondaryContainer else onSurface },
+    )
+
+@Composable
+fun SectionCard(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = cardColors()) {
+        Column(Modifier.padding(SPACE_16), verticalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SPACE_12)) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                SectionTitle(title, Modifier.weight(1f))
+                actions()
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+fun IconBadge(icon: ImageVector) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(BADGE_SIZE)) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.padding(SPACE_8),
+        )
+    }
+}
+
+@Composable
+fun Skeleton(modifier: Modifier) =
+    Box(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest))

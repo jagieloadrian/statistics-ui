@@ -131,14 +131,14 @@ class AdminScreensTest :
                 awaitText("Save source")
 
                 // when
-                type("Label", "Pico W")
+                type("Label (optional)", "Pico W")
                 click("Add field")
                 type("Target", "city")
                 type("Path", "c")
                 onNode(hasText("Dimension") and isToggleable()).reveal().performClick()
                 click("temp from t")
                 onNode(hasText("Required") and isToggleable()).reveal().performClick()
-                type("Max", "60")
+                type("Max (optional)", "60")
                 type("Rate limit per second", "7")
                 click("Save source")
 
@@ -291,13 +291,13 @@ class AdminScreensTest :
                 click("Add measure")
                 type("Name", "hum")
                 pick("Type", "Boolean")
-                type("Unit", "%")
+                type("Unit (optional)", "%")
                 click("Add dimension")
                 type("Name", "city", index = 1)
                 click("Add calculated measure")
                 type("Name", "feels", index = 2)
                 type("Expression", "temp - 2")
-                type("Retention in days", "30")
+                type("Retention in days (optional)", "30")
                 click("Save dataset")
 
                 // then
@@ -348,7 +348,7 @@ class AdminScreensTest :
                 // when
                 click("New dataset")
                 type("ID", "weather")
-                type("Retention in days", "-3")
+                type("Retention in days (optional)", "-3")
                 click("Save dataset")
 
                 // then

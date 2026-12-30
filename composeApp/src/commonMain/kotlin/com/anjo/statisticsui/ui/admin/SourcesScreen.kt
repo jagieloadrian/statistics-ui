@@ -137,7 +137,7 @@ private fun SourceForm(
                     error = errors["id"],
                     onBlur = { form.shown.leave("id") },
                 ) { form.edit(source.copy(id = it)) }
-                Field(strings.label, source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
+                Field(strings.optional(strings.label), source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(SPACE_8),
@@ -214,17 +214,17 @@ private fun SourceForm(
 }
 
 @Composable
-private fun RowScope.MappingRow(
+private fun MappingRow(
     row: MapRow,
     set: (MapRow) -> Unit,
 ) {
-    Field(strings.target, row.target, Modifier.weight(1f)) { set(row.copy(target = it)) }
-    Field(strings.path, row.path, Modifier.weight(1.5f)) { set(row.copy(path = it)) }
+    Field(strings.target, row.target) { set(row.copy(target = it)) }
+    Field(strings.path, row.path) { set(row.copy(path = it)) }
     CheckboxField(strings.dimension, row.dim) { set(row.copy(dim = it)) }
     if (!row.dim) {
         CheckboxField(strings.required, row.required) { set(row.copy(required = it)) }
-        Field(strings.min, row.min, Modifier.width(NUMBER_WIDTH)) { set(row.copy(min = it)) }
-        Field(strings.max, row.max, Modifier.width(NUMBER_WIDTH)) { set(row.copy(max = it)) }
+        Field(strings.optional(strings.min), row.min) { set(row.copy(min = it)) }
+        Field(strings.optional(strings.max), row.max) { set(row.copy(max = it)) }
     }
 }
 
@@ -376,7 +376,6 @@ private fun StateChip(state: String) {
     }
 }
 
-private val NUMBER_WIDTH = 120.dp
 private val TWO_PANES_MIN_WIDTH = 1200.dp
 
 private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else strings.mappedFrom(row.target, row.path)

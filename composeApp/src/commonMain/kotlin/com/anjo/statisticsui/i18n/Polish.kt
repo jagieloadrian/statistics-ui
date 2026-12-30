@@ -116,7 +116,7 @@ object Polish : Strings {
     override val theme = "Motyw"
     override val units = "Jednostki"
     override val startScreen = "Pierwszy ekran"
-    override val timeZone = "Strefa czasowa (opcjonalnie)"
+    override val timeZone = "Strefa czasowa"
     override val timeZoneHelp = "Na przykład Europe/Warsaw. Puste pole oznacza strefę tego urządzenia."
     override val saved = "Zapisano"
     override val saveDashboard = "Zapisz dashboard"
@@ -267,6 +267,8 @@ object Polish : Strings {
     override fun unsupportedWidget(type: String) = "Widżet „$type” nie jest jeszcze obsługiwany"
 
     override fun unknownVariable(name: String) = "Nieznana zmienna \$$name"
+
+    override fun optional(label: String) = "$label (opcjonalnie)"
 
     override fun every(period: String) = "Co $period"
 
