@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.auth
 
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.User
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CompletableDeferred
@@ -40,9 +41,9 @@ internal class Loopback(
             val c = parseCallback(exchange.requestURI.rawQuery.orEmpty())
             val text =
                 when {
-                    c == null -> "Not a sign-in answer"
+                    c == null -> strings.notSignInAnswer
                     c.error != null -> c.error
-                    else -> "Done, you can close this window and return to StatsFlow"
+                    else -> strings.signInDone
                 }.encodeToByteArray()
             exchange.responseHeaders.add("Content-Type", "text/plain; charset=utf-8")
             exchange.sendResponseHeaders(if (c == null) 400 else 200, text.size.toLong())
@@ -53,9 +54,9 @@ internal class Loopback(
     }
 
     suspend fun awaitCode(state: String): String {
-        val c = withTimeoutOrNull(timeout) { callback.await() } ?: error("No answer from the browser, try again")
+        val c = withTimeoutOrNull(timeout) { callback.await() } ?: error(strings.noBrowserAnswer)
         c.error?.let { error(it) }
-        if (c.code == null || c.state != state) error("Sign-in expired, try again")
+        if (c.code == null || c.state != state) error(strings.signInExpired)
         return c.code
     }
 

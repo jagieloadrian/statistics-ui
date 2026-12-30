@@ -34,6 +34,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.LANGUAGES
+import com.anjo.statisticsui.i18n.languageName
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.teamName
 import com.anjo.statisticsui.ui.common.ErrorText
@@ -43,7 +47,6 @@ import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenTitle
 import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.screenPadding
-import com.anjo.statisticsui.ui.dashboard.humanize
 import com.anjo.statisticsui.ui.theme.ACCENTS
 import com.anjo.statisticsui.ui.theme.PreviewTheme
 import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
@@ -54,7 +57,7 @@ import com.composables.icons.materialsymbols.rounded.Logout
 
 private val UNITS = listOf("metric", "imperial")
 private val THEMES = listOf("system", "light", "dark")
-private const val NO_HOME = "Home screen"
+private const val NO_HOME = ""
 private val FIELD_WIDTH = 420.dp
 private val SWATCH_SIZE = 48.dp
 
@@ -75,47 +78,49 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
         Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
     ) {
-        ScreenTitle("Account")
+        ScreenTitle(strings.account)
         state.user?.let { user ->
-            Detail("Name", user.name)
-            Detail("Email", user.email)
-            Detail("Role", humanize(user.role))
-            Detail("Teams", user.teams.joinToString(transform = ::teamName))
+            Detail(strings.name, user.name)
+            Detail(strings.email, user.email)
+            Detail(strings.role, optionName(user.role))
+            Detail(strings.teams, user.teams.joinToString(transform = ::teamName))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
             state.adminUrl?.let { url ->
-                OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text("Manage people in Authentik") }
+                OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(strings.managePeople) }
             }
             if (state.canSignOut) {
                 OutlinedButton(onClick = { state.signOut() }) {
                     Icon(MaterialSymbols.Rounded.Logout, contentDescription = null)
-                    Text("Sign out", Modifier.padding(start = SMALL_PADDING))
+                    Text(strings.signOut, Modifier.padding(start = SMALL_PADDING))
                 }
             }
         }
 
-        SectionTitle("Preferences")
-        Picker("Theme", prefs.theme, THEMES, text = ::humanize) { save(prefs.copy(theme = it)) }
+        SectionTitle(strings.preferences)
+        Picker(strings.language, prefs.language, LANGUAGES, text = ::languageName) { save(prefs.copy(language = it)) }
+        Picker(strings.theme, prefs.theme, THEMES, text = ::optionName) { save(prefs.copy(theme = it)) }
         AccentPicker(prefs.accent) { save(prefs.copy(accent = it)) }
-        Picker("Units", prefs.units, UNITS, text = ::humanize) { save(prefs.copy(units = it)) }
+        Picker(strings.units, prefs.units, UNITS, text = ::optionName) { save(prefs.copy(units = it)) }
         Picker(
-            "Start screen",
+            strings.startScreen,
             prefs.homeDashboard ?: NO_HOME,
             listOf(NO_HOME) + state.dashboards,
             Modifier.widthIn(max = FIELD_WIDTH).fillMaxWidth(),
+            text = { it.ifBlank { strings.homeScreen } },
         ) {
             save(prefs.copy(homeDashboard = it.takeUnless { home -> home == NO_HOME }))
         }
         Field(
-            "Time zone (optional)",
+            strings.timeZone,
             prefs.timeZone.orEmpty(),
             Modifier.widthIn(max = FIELD_WIDTH).fillMaxWidth(),
-            help = "For example Europe/Warsaw. Leave empty to use this device's time zone.",
+            help = strings.timeZoneHelp,
             onBlur = state::savePrefs,
         ) {
             state.prefs = prefs.copy(timeZone = it.trim().ifBlank { null })
         }
-        if (state.saved) Text("Saved", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.saved) Text(strings.saved, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ErrorText(state.prefsError)
     }
 }
@@ -137,7 +142,7 @@ private fun AccentPicker(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    Text("Color: ${accentLabel(selected)}", color = MaterialTheme.colorScheme.onSurface)
+    Text(strings.colorIs(optionName(selected)), color = MaterialTheme.colorScheme.onSurface)
     FlowRow(
         Modifier.widthIn(max = FIELD_WIDTH).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
@@ -151,7 +156,7 @@ private fun AccentPicker(
                     .background(seed)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                     .selectable(selected = name == selected, role = Role.RadioButton) { onSelect(name) }
-                    .semantics { contentDescription = accentLabel(name) },
+                    .semantics { contentDescription = optionName(name) },
                 contentAlignment = Alignment.Center,
             ) {
                 if (name == selected) {
@@ -172,8 +177,6 @@ private fun AccentPicker(
         }
     }
 }
-
-private fun accentLabel(id: String) = id.replace('-', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun AccentPickerPreview(dark: Boolean) {

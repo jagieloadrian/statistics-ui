@@ -1,9 +1,13 @@
 package com.anjo.statisticsui.ui
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.SYSTEM_LANGUAGE
+import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.i18n.stringsFor
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Prefs
@@ -62,6 +66,29 @@ class AccountScreenTest :
 
                 // then
                 backend.session.draftPrefs?.timeZone shouldBe "Europe/Warsaw"
+            }
+        }
+
+        test("changesTheLanguageRightAway") {
+            uiTest {
+                // given
+                val backend = FakeBackend()
+                backend.account()
+                backend.reply("me/prefs", ann.copy(prefs = Prefs(language = "pl")), HttpMethod.Put)
+                show(backend) {
+                    val language = (backend.session.draftPrefs ?: backend.session.user?.prefs)?.language ?: SYSTEM_LANGUAGE
+                    SideEffect { strings = stringsFor(language, "en") }
+                    AccountScreen()
+                }
+                awaitText("Account")
+
+                // when
+                pick("Language", "Polski")
+
+                // then
+                awaitText("Konto")
+                awaitText("Zapisano")
+                backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"language\":\"pl\""
             }
         }
 

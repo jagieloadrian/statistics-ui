@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.English
+import com.anjo.statisticsui.i18n.Polish
+import com.anjo.statisticsui.i18n.Strings
 import com.anjo.statisticsui.model.ADMIN
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Counts
@@ -68,11 +71,12 @@ private suspend fun shoot(
     name: String,
     backend: FakeBackend,
     content: @Composable () -> Unit,
+    language: Strings = English,
     ready: ComposeUiTest.() -> Unit,
 ) = listOf("phone" to PHONE, "desktop" to DESKTOP).forEach { (device, size) ->
     listOf(false, true).forEach { dark ->
         uiTest(size) {
-            show(backend) { PreviewTheme(dark, content) }
+            show(backend, language) { PreviewTheme(dark, content) }
             ready()
             waitForIdle()
             save("$name-$device-${if (dark) "dark" else "light"}")
@@ -178,6 +182,20 @@ class ScreenshotsTest :
                 awaitText("Waiting for data")
                 click("Living room Pico")
                 awaitText("Accepted: 60 last hour, 1440 last day")
+            }
+            shoot("sources-pl", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }, Polish) {
+                awaitText("Czeka na dane")
+                click("Living room Pico")
+                awaitText("Przyjęte: 60 w ostatniej godzinie, 1440 w ostatniej dobie")
+            }
+            shoot("account-pl", backend, { AppShell("account", true, true, {}) { AccountScreen() } }, Polish) { awaitText("Ustawienia") }
+            shoot(
+                "dashboard-pl",
+                backend,
+                { AppShell("dashboard", true, true, {}) { DashboardScreen("charts", rememberNavController()) } },
+                Polish,
+            ) {
+                awaitText("Rozdzielczość")
             }
             shoot("datasets", backend, { AppShell("datasets", true, true, {}) { DatasetsScreen() } }) {
                 awaitText("Climate")

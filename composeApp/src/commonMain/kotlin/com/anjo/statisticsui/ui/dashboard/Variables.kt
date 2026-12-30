@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DimensionValue
@@ -55,7 +56,7 @@ fun VariableBar(
 
                 "bucket" -> {
                     Picker(
-                        "Resolution",
+                        strings.resolution,
                         selected.firstOrNull().orEmpty(),
                         variable.options,
                         text = ::bucketText,
@@ -75,9 +76,9 @@ private fun DimensionPicker(
     onChange: (VariableValue) -> Unit,
 ) {
     LaunchedEffect(state.open, state.search) { state.loadOptions() }
-    val value = selected.joinToString().ifBlank { "All" }
+    val value = selected.joinToString().ifBlank { strings.all }
     PickerBox(label, value, state.open, { state.open = it }, Modifier.width(DIMENSION_WIDTH), DIMENSION_WIDTH) {
-        Field("Search", state.search, Modifier.fillMaxWidth().padding(horizontal = SMALL_PADDING)) { state.search = it }
+        Field(strings.search, state.search, Modifier.fillMaxWidth().padding(horizontal = SMALL_PADDING)) { state.search = it }
         ErrorText(state.options.exceptionOrNull()?.message)
         val options = state.options.getOrDefault(emptyList())
         LazyColumn(Modifier.width(DIMENSION_WIDTH).height((OPTION_HEIGHT * options.size).coerceAtMost(OPTIONS_HEIGHT))) {
@@ -108,7 +109,7 @@ private fun DimensionOption(
             Column {
                 Text(option.value, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "Last seen ${option.lastSeen.shortTime(zone)}",
+                    strings.lastSeen(option.lastSeen.shortTime(zone)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

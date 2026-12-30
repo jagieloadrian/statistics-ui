@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.plain
 import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
@@ -61,7 +62,7 @@ import com.composables.icons.materialsymbols.rounded.Expand_more
 
 val LocalPrefs = compositionLocalOf { Prefs() }
 
-private val PICKER_WIDTH = 180.dp
+private val PICKER_WIDTH = 216.dp
 
 private val COMPACT_MAX_WIDTH = 600.dp
 val EXPANDED_MIN_WIDTH = 840.dp
@@ -89,7 +90,7 @@ fun ScreenHeader(
     Row(Modifier.padding(bottom = SMALL_PADDING), verticalAlignment = Alignment.CenterVertically) {
         onBack?.let { back ->
             IconButton(onClick = { guard.leave(back) }) {
-                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
+                Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = strings.back, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
         ScreenTitle(title, Modifier.weight(1f))
@@ -220,7 +221,7 @@ fun ConfirmButton(
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(confirmText) }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(strings.cancel) } },
         )
     }
 }
@@ -304,7 +305,7 @@ fun <T> ListEditor(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            summary(item).ifBlank { "Not set" },
+                            summary(item).ifBlank { strings.notSet },
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f).padding(horizontal = SMALL_PADDING, vertical = LARGE_SMALL_PADDING),
                         )
@@ -316,7 +317,7 @@ fun <T> ListEditor(
                         ) {
                             Icon(
                                 MaterialSymbols.Rounded.Delete,
-                                contentDescription = "Remove",
+                                contentDescription = strings.remove,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

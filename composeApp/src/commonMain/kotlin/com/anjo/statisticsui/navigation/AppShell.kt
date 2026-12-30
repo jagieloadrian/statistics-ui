@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.theme.LARGE_SMALL_PADDING
@@ -33,14 +34,14 @@ private val DRAWER_WIDTH = 240.dp
 
 private enum class MenuItem(
     val screen: Screen,
-    val label: String,
+    val label: () -> String,
     val icon: ImageVector,
     val adminOnly: Boolean = false,
 ) {
-    HOME(Screen.Main, "Home", MaterialSymbols.Rounded.Home),
-    SOURCES(Screen.Sources, "Sources", MaterialSymbols.Rounded.Sensors, adminOnly = true),
-    DATASETS(Screen.Datasets, "Datasets", MaterialSymbols.Rounded.Database, adminOnly = true),
-    ACCOUNT(Screen.Account, "Account", MaterialSymbols.Rounded.Person),
+    HOME(Screen.Main, { strings.home }, MaterialSymbols.Rounded.Home),
+    SOURCES(Screen.Sources, { strings.sources }, MaterialSymbols.Rounded.Sensors, adminOnly = true),
+    DATASETS(Screen.Datasets, { strings.datasets }, MaterialSymbols.Rounded.Database, adminOnly = true),
+    ACCOUNT(Screen.Account, { strings.account }, MaterialSymbols.Rounded.Person),
 }
 
 @Composable
@@ -76,7 +77,7 @@ private fun BottomBar(
                 selected = selected == item,
                 onClick = { onOpen(item.screen) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
+                label = { Text(item.label()) },
             )
         }
     }
@@ -98,7 +99,7 @@ private fun Drawer(
         )
         items.forEach { item ->
             NavigationDrawerItem(
-                label = { Text(item.label) },
+                label = { Text(item.label()) },
                 selected = selected == item,
                 onClick = { onOpen(item.screen) },
                 icon = { Icon(item.icon, contentDescription = null) },

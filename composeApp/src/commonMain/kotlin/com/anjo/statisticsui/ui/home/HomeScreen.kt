@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.navigation.Screen
 import com.anjo.statisticsui.ui.account.AccountScreen
 import com.anjo.statisticsui.ui.common.EXPANDED_MIN_WIDTH
@@ -81,11 +82,11 @@ fun HomeScreen(
     LaunchedEffect(Unit) { state.load() }
     Column(modifier = Modifier.fillMaxSize().padding(screenPadding())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = MEDIUM_PADDING)) {
-            ScreenTitle("Dashboards", Modifier.weight(1f))
+            ScreenTitle(strings.dashboards, Modifier.weight(1f))
             if (state.canCreate) {
                 Button(onClick = { state.creating = true }) {
                     Icon(MaterialSymbols.Rounded.Add, contentDescription = null)
-                    Text("New dashboard", Modifier.padding(start = SMALL_PADDING))
+                    Text(strings.newDashboard, Modifier.padding(start = SMALL_PADDING))
                 }
             }
         }
@@ -102,9 +103,9 @@ fun HomeScreen(
                 item(span = FULL_LINE) {
                     Text(
                         if (state.canCreate) {
-                            "No dashboards yet. Create the first one with New dashboard."
+                            strings.noDashboardsEditor
                         } else {
-                            "No dashboards yet. Ask an editor to share one with you."
+                            strings.noDashboardsViewer
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -163,7 +164,7 @@ private fun DashboardCard(
             IconToggleButton(checked = favourite, onCheckedChange = { onFavourite() }) {
                 Icon(
                     if (favourite) MaterialSymbols.Rounded.Bookmark_added else MaterialSymbols.Rounded.Bookmark_add,
-                    contentDescription = "Favourite",
+                    contentDescription = strings.favourite,
                     tint = if (favourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

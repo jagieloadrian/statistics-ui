@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.anjo.statisticsui.api.runSuspendCatching
+import com.anjo.statisticsui.i18n.strings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -30,7 +31,7 @@ suspend fun SnackbarHostState.deleteWithUndo(
 ): Boolean {
     val undone =
         try {
-            showSnackbar(message, actionLabel = "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
+            showSnackbar(message, actionLabel = strings.undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
         } catch (e: CancellationException) {
             withContext(NonCancellable) { delete() }
             throw e

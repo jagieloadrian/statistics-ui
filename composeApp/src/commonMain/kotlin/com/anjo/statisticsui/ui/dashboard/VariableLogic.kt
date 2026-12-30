@@ -2,6 +2,7 @@ package com.anjo.statisticsui.ui.dashboard
 
 import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.runSuspendCatching
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.TimeRange
@@ -20,7 +21,7 @@ fun resolve(
     values: Map<String, VariableValue>,
     range: TimeRange,
 ): Query {
-    fun valueOf(name: String) = values[name] ?: throw IllegalArgumentException("Unknown variable \$$name")
+    fun valueOf(name: String) = values[name] ?: throw IllegalArgumentException(strings.unknownVariable(name))
     val filter =
         query.filter
             .mapValues { (_, allowed) -> allowed.flatMap { v -> placeholder(v)?.let(::valueOf) ?: listOf(v) } }

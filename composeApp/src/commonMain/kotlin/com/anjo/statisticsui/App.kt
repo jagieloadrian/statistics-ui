@@ -5,10 +5,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.intl.Locale
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.auth.Session
 import com.anjo.statisticsui.di.StatsUIApplication
+import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.i18n.stringsFor
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.navigation.NavGraph
 import com.anjo.statisticsui.navigation.PlatformNavigation
@@ -30,6 +34,7 @@ fun App(platform: PlatformNavigation = remember { PlatformNavigation() }) {
                 "dark" -> true
                 else -> isSystemInDarkTheme()
             }
+        SideEffect { strings = stringsFor(look.language, Locale.current.language) }
         val colors = remember(look.accent, dark) { accentScheme(look.accent, dark) }
         MaterialTheme(colorScheme = colors) {
             CompositionLocalProvider(LocalPrefs provides prefs) {

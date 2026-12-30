@@ -1,6 +1,8 @@
 package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.ui.graphics.Color
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Threshold
@@ -78,8 +80,8 @@ private val BUCKET_UNITS = mapOf('m' to "min", 'h' to "h", 'd' to "d")
 internal fun bucketText(bucket: String): String =
     BUCKET_UNITS[bucket.lastOrNull()]?.takeIf { bucket.dropLast(1).toIntOrNull() != null }?.let { "${bucket.dropLast(1)} $it" }
         ?: when (bucket) {
-            "raw" -> "All points"
-            else -> humanize(bucket)
+            "raw" -> strings.allPoints
+            else -> if (bucket.startsWith("$")) bucket else optionName(bucket)
         }
 
 internal fun statValues(
@@ -119,13 +121,19 @@ internal fun formatNumber(
     decimals: Int? = null,
 ): String {
     if (decimals == null) {
-        return if (d % 1.0 == 0.0 && abs(d) < 1e15) d.toLong().toString() else ((d * 100).roundToLong() / 100.0).toString()
+        return if (d % 1.0 == 0.0 &&
+            abs(d) < 1e15
+        ) {
+            d.toLong().toString()
+        } else {
+            ((d * 100).roundToLong() / 100.0).toString().replace(".", strings.decimalSeparator)
+        }
     }
     val places = decimals.coerceIn(0, 9)
     val scale = 10.0.pow(places).toLong()
     val n = (abs(d) * scale).roundToLong()
     val sign = if (d < 0 && n != 0L) "-" else ""
-    return sign + (n / scale) + if (places == 0) "" else "." + (n % scale).toString().padStart(places, '0')
+    return sign + (n / scale) + if (places == 0) "" else strings.decimalSeparator + (n % scale).toString().padStart(places, '0')
 }
 
 internal fun thresholdColor(
@@ -147,8 +155,9 @@ internal fun parseColor(hex: String): Color? =
 
 internal fun String.shortTime(zone: TimeZone = TimeZone.UTC): String {
     if (!(length >= 16 && this[4] == '-' && this[7] == '-' && this[10] == 'T')) return this
-    val t = Instant.parseOrNull(this)?.toLocalDateTime(zone) ?: return substring(5, 16).replace('T', ' ')
-    return "${t.month.number.two()}-${t.day.two()} ${t.hour.two()}:${t.minute.two()}"
+    val t =
+        Instant.parseOrNull(this)?.toLocalDateTime(zone) ?: return "${strings.date(substring(5, 7), substring(8, 10))} ${substring(11, 16)}"
+    return "${strings.date(t.month.number.two(), t.day.two())} ${t.hour.two()}:${t.minute.two()}"
 }
 
 internal fun Int.two() = toString().padStart(2, '0')

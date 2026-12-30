@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.auth
 
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.navigation.keepRequestedRoute
 import kotlinx.browser.sessionStorage
@@ -27,7 +28,7 @@ actual suspend fun resumeProviderSignIn(signIn: SignIn): User? {
     val verifier = sessionStorage.getItem(VERIFIER)
     listOf(STATE, VERIFIER).forEach(sessionStorage::removeItem)
     callback.error?.let { error(it) }
-    if (callback.code == null || state == null || callback.state != state || verifier == null) error("Sign-in expired, try again")
+    if (callback.code == null || state == null || callback.state != state || verifier == null) error(strings.signInExpired)
     return signIn.finish(callback.code, verifier, redirectUri)
 }
 

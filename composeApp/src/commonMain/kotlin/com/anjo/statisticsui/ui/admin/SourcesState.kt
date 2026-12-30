@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.runSuspendCatching
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.ImportResult
 import com.anjo.statisticsui.model.Kind
@@ -98,7 +99,7 @@ class SourcesState(
         deleting += id
         scope.attempt({ error = it }) {
             try {
-                val deleted = snackbar.deleteWithUndo("Deleted source $id") { api.delete(Kind.SOURCES, id) }
+                val deleted = snackbar.deleteWithUndo(strings.deletedSource(id)) { api.delete(Kind.SOURCES, id) }
                 if (deleted) {
                     reload()
                 } else if (selected == null) {

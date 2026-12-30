@@ -179,7 +179,7 @@ class AdminScreensTest :
                 // when
                 click("New source")
                 type("ID", "lab")
-                pick("Channel", "pubsub")
+                pick("Channel", "Pub/sub")
                 click("Save source")
 
                 // then
@@ -290,7 +290,7 @@ class AdminScreensTest :
                 // when
                 click("Add measure")
                 type("Name", "hum")
-                pick("Type", "boolean")
+                pick("Type", "Boolean")
                 type("Unit", "%")
                 click("Add dimension")
                 type("Name", "city", index = 1)

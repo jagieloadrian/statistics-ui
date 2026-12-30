@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.model
 
+import com.anjo.statisticsui.i18n.SYSTEM_LANGUAGE
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,6 +15,7 @@ data class Prefs(
     val units: String = "metric",
     val theme: String = "system",
     val accent: String = "teal",
+    val language: String = SYSTEM_LANGUAGE,
     val homeDashboard: String? = null,
     val favourites: List<String> = emptyList(),
 )

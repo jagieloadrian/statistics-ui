@@ -49,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.LineChartData
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
@@ -266,7 +267,7 @@ private fun CursorValues(
                 }
             }
             if (rows.size > MAX_TOOLTIP_ROWS) {
-                Text("${rows.size - MAX_TOOLTIP_ROWS} more", style = MaterialTheme.typography.labelMedium)
+                Text(strings.more(rows.size - MAX_TOOLTIP_ROWS), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

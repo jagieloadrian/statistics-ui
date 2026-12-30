@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.anjo.statisticsui.i18n.strings
 
 class LeaveGuard {
     var unsaved by mutableStateOf(false)
@@ -47,9 +48,9 @@ fun LeaveDialog(guard: LeaveGuard) {
     if (guard.pending == null) return
     AlertDialog(
         onDismissRequest = guard::stay,
-        title = { Text("Discard unsaved changes?") },
-        text = { Text("Your changes are not saved yet.") },
-        confirmButton = { TextButton(onClick = guard::stay) { Text("Keep editing") } },
-        dismissButton = { TextButton(onClick = guard::discard) { Text("Discard") } },
+        title = { Text(strings.discardQuestion) },
+        text = { Text(strings.discardHelp) },
+        confirmButton = { TextButton(onClick = guard::stay) { Text(strings.keepEditing) } },
+        dismissButton = { TextButton(onClick = guard::discard) { Text(strings.discard) } },
     )
 }

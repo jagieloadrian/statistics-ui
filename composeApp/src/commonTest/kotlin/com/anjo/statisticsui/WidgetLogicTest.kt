@@ -73,7 +73,7 @@ class WidgetLogicTest :
         test("namesAndBucketsReadLikeWords") {
             // when and then
             listOf("attackRate_last", "ts", "peakInfected").map(::humanize) shouldBe listOf("Attack rate last", "Ts", "Peak infected")
-            listOf("5m", "1h", "1d", "raw", "auto").map(::bucketText) shouldBe listOf("5 min", "1 h", "1 d", "All points", "Auto")
+            listOf("5m", "1h", "1d", "raw", "auto").map(::bucketText) shouldBe listOf("5 min", "1 h", "1 d", "All points", "Automatic")
         }
 
         test("valuesFormatByType") {

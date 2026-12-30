@@ -2,6 +2,7 @@ package com.anjo.statisticsui.auth
 
 import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.runSuspendCatching
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.OidcInfo
 import com.anjo.statisticsui.model.OidcProvider
 import com.anjo.statisticsui.model.TokenAnswer
@@ -86,19 +87,19 @@ class SignIn(
             urlWith(it, "id_token_hint" to idToken, "post_logout_redirect_uri" to redirectUri)
         }
 
-    private suspend fun oidc(): OidcInfo = api.authConfig().oidc ?: error("The server has no sign-in provider")
+    private suspend fun oidc(): OidcInfo = api.authConfig().oidc ?: error(strings.noProvider)
 
     private suspend fun provider(oidc: OidcInfo): OidcProvider {
         val provider = answer { client.get(oidc.issuer.trimEnd('/') + DISCOVERY_PATH) }.body<OidcProvider>()
-        check(provider.issuer == oidc.issuer) { "The sign-in provider answers as ${provider.issuer}, not ${oidc.issuer}" }
+        check(provider.issuer == oidc.issuer) { strings.wrongProvider(provider.issuer, oidc.issuer) }
         return provider
     }
 
     private suspend fun answer(request: suspend () -> HttpResponse): HttpResponse {
         val response =
             runSuspendCatching { request() }
-                .getOrElse { error("Cannot reach the sign-in provider. Check your connection and try again.") }
-        if (!response.status.isSuccess()) error("The sign-in provider answered ${response.status}, try again")
+                .getOrElse { error(strings.providerUnreachable) }
+        if (!response.status.isSuccess()) error(strings.providerStatus(response.status.toString()))
         return response
     }
 }

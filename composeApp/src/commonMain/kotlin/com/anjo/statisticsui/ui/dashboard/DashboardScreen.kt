@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.ui.common.ErrorText
@@ -43,10 +44,11 @@ import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-internal val RANGES = listOf("1 hour" to 1.hours, "24 hours" to 1.days, "7 days" to 7.days, "30 days" to 30.days)
+internal val RANGES
+    get() = listOf(strings.hour1 to 1.hours, strings.hours24 to 1.days, strings.days7 to 7.days, strings.days30 to 30.days)
 
 internal fun rangeText(iso: String) =
-    if (iso.isBlank()) "Not set" else RANGES.firstOrNull { (_, duration) -> duration.toIsoString() == iso }?.first ?: iso
+    if (iso.isBlank()) strings.notSet else RANGES.firstOrNull { (_, duration) -> duration.toIsoString() == iso }?.first ?: iso
 
 private val ROW_HEIGHT = 80.dp
 private const val STALE_ALPHA = 0.4f
@@ -66,12 +68,12 @@ fun DashboardScreen(
             if (!state.editing && dashboard?.canEdit == true) {
                 if (isCompact()) {
                     IconButton(onClick = { state.editing = true }) {
-                        Icon(MaterialSymbols.Rounded.Edit, contentDescription = "Edit dashboard")
+                        Icon(MaterialSymbols.Rounded.Edit, contentDescription = strings.editDashboard)
                     }
                 } else {
                     FilledTonalButton(onClick = { state.editing = true }) {
                         Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
-                        Text("Edit dashboard", Modifier.padding(start = SMALL_PADDING))
+                        Text(strings.editDashboard, Modifier.padding(start = SMALL_PADDING))
                     }
                 }
             }
@@ -115,7 +117,7 @@ private fun DashboardView(
     VariableBar(dashboard, state.values, state.datasets, onChange = state::select)
     if (dashboard.widgets.isEmpty()) {
         Text(
-            "No widgets yet. Use Edit dashboard to add one.",
+            strings.noWidgets,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -170,19 +172,19 @@ fun NewDashboardDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New dashboard") },
+        title = { Text(strings.newDashboard) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                Field("ID", state.id, help = "Letters, digits, - and _", error = state.errors["id"], onBlur = { state.shown.leave("id") }) {
+                Field(strings.id, state.id, help = strings.idHelp, error = state.errors["id"], onBlur = { state.shown.leave("id") }) {
                     state.id = it
                 }
-                Field("Title", state.title) { state.title = it }
+                Field(strings.title, state.title) { state.title = it }
                 ErrorText(state.error)
             }
         },
         confirmButton = {
-            Button(onClick = { state.create(onCreated) }) { Text("Create dashboard") }
+            Button(onClick = { state.create(onCreated) }) { Text(strings.createDashboard) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
     )
 }

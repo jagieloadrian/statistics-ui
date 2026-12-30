@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.validation
 
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.CHANNEL_TYPES
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
@@ -13,7 +14,6 @@ typealias FieldErrors = Map<String, String>
 
 private const val MIN_REFRESH_SECONDS = 5
 
-private const val REQUIRED = "Required"
 private const val RESERVED_NAME = "ts"
 private val ID = Regex("^[A-Za-z_][A-Za-z0-9_-]{0,62}$")
 private val NAME = Regex("^[A-Za-z_][A-Za-z0-9_]{0,62}$")
@@ -23,19 +23,19 @@ fun idError(
     existingIds: Collection<String> = emptyList(),
 ): String? =
     when {
-        id.isBlank() -> REQUIRED
-        !ID.matches(id) -> "Letters, digits, - and _, starting with a letter or _, at most 63 characters"
-        id in existingIds -> "Already exists"
+        id.isBlank() -> strings.required
+        !ID.matches(id) -> strings.invalidId
+        id in existingIds -> strings.alreadyExists
         else -> null
     }
 
 fun jsonError(text: String): String? {
-    if (text.isBlank()) return REQUIRED
+    if (text.isBlank()) return strings.required
     return try {
         platformJson.parseToJsonElement(text)
         null
     } catch (e: SerializationException) {
-        "Not valid JSON: ${e.message}"
+        strings.invalidJson(e.message)
     }
 }
 
@@ -61,7 +61,7 @@ fun datasetErrors(
     return errorsOf(
         "id" to idError(dataset.id, existingIds),
         "names" to namesError(names),
-        "retention" to "A whole number above 0, or empty".takeIf { retention.isNotBlank() && positiveWholeNumber(retention) == null },
+        "retention" to strings.wholeNumberOrEmpty.takeIf { retention.isNotBlank() && positiveWholeNumber(retention) == null },
     )
 }
 
@@ -73,20 +73,20 @@ fun sourceErrors(
 ): FieldErrors =
     errorsOf(
         "id" to idError(source.id, existingIds),
-        "dataset" to REQUIRED.takeIf { source.dataset.isBlank() },
-        "channel" to "One of ${CHANNEL_TYPES.joinToString()}".takeIf { source.channel.type !in CHANNEL_TYPES },
-        "rate" to "A whole number above 0".takeIf { positiveWholeNumber(rate) == null },
+        "dataset" to strings.required.takeIf { source.dataset.isBlank() },
+        "channel" to strings.oneOf(CHANNEL_TYPES.joinToString()).takeIf { source.channel.type !in CHANNEL_TYPES },
+        "rate" to strings.wholeNumber.takeIf { positiveWholeNumber(rate) == null },
         "mapping" to mappingError(mappingJson, source.channel.type),
     )
 
 fun dashboardErrors(dashboard: Dashboard): FieldErrors =
     errorsOf(
         "refresh" to
-            "Empty or at least $MIN_REFRESH_SECONDS".takeIf {
+            strings.emptyOrAtLeast(MIN_REFRESH_SECONDS).takeIf {
                 dashboard.refreshSeconds.let { it != null && it < MIN_REFRESH_SECONDS }
             },
-        "variables" to "At most one timeRange variable".takeIf { dashboard.variables.count { it.type == "timeRange" } > 1 },
-        "widgets" to "Widget ids must be unique".takeIf { dashboard.widgets.distinctBy { it.id }.size != dashboard.widgets.size },
+        "variables" to strings.oneTimeRange.takeIf { dashboard.variables.count { it.type == "timeRange" } > 1 },
+        "widgets" to strings.uniqueWidgets.takeIf { dashboard.widgets.distinctBy { it.id }.size != dashboard.widgets.size },
     )
 
 private fun namesError(names: List<String>): String? {
@@ -98,9 +98,9 @@ private fun namesError(names: List<String>): String? {
             .firstOrNull { it.value.size > 1 }
             ?.key
     return when {
-        invalid != null -> "'$invalid': letters, digits and _, starting with a letter or _, at most 63 characters"
-        duplicate != null -> "'$duplicate' is declared more than once"
-        RESERVED_NAME in names -> "'$RESERVED_NAME' is reserved"
+        invalid != null -> strings.invalidName(invalid)
+        duplicate != null -> strings.duplicateName(duplicate)
+        RESERVED_NAME in names -> strings.reservedName(RESERVED_NAME)
         else -> null
     }
 }
@@ -113,10 +113,10 @@ private fun mappingError(
         try {
             platformJson.decodeFromString<List<Rule>>(mappingJson)
         } catch (e: IllegalArgumentException) {
-            return "Not a valid mapping: ${e.message}"
+            return strings.invalidMapping(e.message)
         }
     val identityMissing = rules.isEmpty() || rules.any { it.identity.isEmpty() }
-    return "A pubsub source needs at least one rule, each with identity".takeIf { channel == PUBSUB_CHANNEL && identityMissing }
+    return strings.identityNeeded.takeIf { channel == PUBSUB_CHANNEL && identityMissing }
 }
 
 private fun errorsOf(vararg fields: Pair<String, String?>): FieldErrors =

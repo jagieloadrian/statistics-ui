@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.anjo.statisticsui.api.ApiException
 import com.anjo.statisticsui.api.PlatformApi
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.Kind
@@ -98,10 +99,10 @@ class DatasetFormState(
         shown.submit()
         if (errors.isNotEmpty()) return
         val toSave = dataset.copy(calculated = calculated.toMap(), retentionDays = positiveWholeNumber(retention))
-        retryOnConflict("Save anyway") { force -> onSave(toSave, force) }
+        retryOnConflict(strings.saveAnyway) { force -> onSave(toSave, force) }
     }
 
-    fun delete(onDelete: suspend (Boolean) -> Unit) = retryOnConflict("Delete anyway", onDelete)
+    fun delete(onDelete: suspend (Boolean) -> Unit) = retryOnConflict(strings.deleteAnyway, onDelete)
 
     fun runRetry(run: suspend () -> Unit) =
         scope.attempt({ error = it }) {

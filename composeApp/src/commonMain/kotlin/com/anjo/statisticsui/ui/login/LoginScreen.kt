@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.screenPadding
@@ -47,30 +48,30 @@ fun LoginScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    if (state.noAccess) "No access" else "Sign in",
+                    if (state.noAccess) strings.noAccess else strings.signIn,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 when {
                     state.noAccess -> {
-                        Text("Ask an admin to add you to a Statistics group in Authentik.", color = MaterialTheme.colorScheme.onSurface)
-                        OutlinedButton(onClick = { state.signOut() }, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+                        Text(strings.askAdmin, color = MaterialTheme.colorScheme.onSurface)
+                        OutlinedButton(onClick = { state.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(strings.signOut) }
                     }
 
                     state.waitsForProvider -> {
-                        Text("Waiting for the browser…", color = MaterialTheme.colorScheme.onSurface)
-                        OutlinedButton(onClick = state::cancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                        Text(strings.waitingForBrowser, color = MaterialTheme.colorScheme.onSurface)
+                        OutlinedButton(onClick = state::cancel, modifier = Modifier.fillMaxWidth()) { Text(strings.cancel) }
                     }
 
                     state.hasProvider -> {
                         Button(
                             onClick = { state.signIn(onSignedIn) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Sign in with Authentik") }
+                        ) { Text(strings.signInWithAuthentik) }
                     }
 
                     state.error != null -> {
-                        Button(onClick = { state.retry(onSignedIn) }, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+                        Button(onClick = { state.retry(onSignedIn) }, modifier = Modifier.fillMaxWidth()) { Text(strings.tryAgain) }
                     }
                 }
                 ErrorText(state.error)

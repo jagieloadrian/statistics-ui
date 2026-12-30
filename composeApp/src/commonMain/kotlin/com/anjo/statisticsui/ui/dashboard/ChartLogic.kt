@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.ui.dashboard
 
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.ChartLine
 import com.anjo.statisticsui.model.ChartPoint
 import com.anjo.statisticsui.model.LineChartData
@@ -159,7 +160,7 @@ internal fun timeTicks(
         val midnight = local.hour == 0 && local.minute == 0
         AxisTick(
             local.toInstant(zone).epochSeconds.toDouble(),
-            if (midnight) "${local.month.number.two()}-${local.day.two()}" else "${local.hour.two()}:${local.minute.two()}",
+            if (midnight) strings.date(local.month.number.two(), local.day.two()) else "${local.hour.two()}:${local.minute.two()}",
         )
     }
 }

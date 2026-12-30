@@ -1,5 +1,6 @@
 package com.anjo.statisticsui.model
 
+import com.anjo.statisticsui.i18n.strings
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -58,10 +59,10 @@ data class Source(
 
 fun Source.ingestAddress(pubsub: PubSubInfo?): String =
     when {
-        channel.type != PUBSUB_CHANNEL -> "Push address: /api/v2/ingest/$id"
-        pubsub == null -> "No broker configured on the server (BROKER=none): pubsub messages are not consumed"
-        pubsub.broker == "kafka" -> "Kafka topic ${pubsub.address}, record key $id, header Authorization: Bearer <source token>"
-        else -> "JetStream subject ${pubsub.address}.$id, header Authorization: Bearer <source token>"
+        channel.type != PUBSUB_CHANNEL -> strings.pushAddress("/api/v2/ingest/$id")
+        pubsub == null -> strings.noBroker
+        pubsub.broker == "kafka" -> strings.kafkaAddress(pubsub.address, id)
+        else -> strings.jetStreamAddress("${pubsub.address}.$id")
     }
 
 @Serializable

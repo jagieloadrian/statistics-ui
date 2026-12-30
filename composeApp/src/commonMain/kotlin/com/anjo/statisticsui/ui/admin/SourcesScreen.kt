@@ -39,6 +39,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.i18n.optionName
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.CHANNEL_TYPES
 import com.anjo.statisticsui.model.Channel
 import com.anjo.statisticsui.model.MapRow
@@ -58,7 +60,6 @@ import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.displayZone
-import com.anjo.statisticsui.ui.dashboard.humanize
 import com.anjo.statisticsui.ui.dashboard.shortTime
 import com.anjo.statisticsui.ui.theme.MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.PreviewTheme
@@ -82,8 +83,8 @@ fun SourcesScreen(state: SourcesState = rememberSourcesState()) {
 @Composable
 private fun SourcesContent(state: SourcesState) {
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        ScreenHeader("Sources") {
-            OutlinedButton(onClick = { state.bundleOpen = true }) { Text("Export / import") }
+        ScreenHeader(strings.sources) {
+            OutlinedButton(onClick = { state.bundleOpen = true }) { Text(strings.exportImport) }
         }
         ErrorText(state.error)
         AdminListDetail(
@@ -91,8 +92,8 @@ private fun SourcesContent(state: SourcesState) {
             selectedId = state.selectedId,
             onSelect = state::select,
             onNew = state::startNew,
-            newText = "New source",
-            backText = "All sources",
+            newText = strings.newSource,
+            backText = strings.allSources,
             onBack = state::close,
             status = { id -> state.states[id]?.let { StateChip(it) } },
             detail =
@@ -130,30 +131,35 @@ private fun SourceForm(
                 verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
             ) {
                 Field(
-                    "ID",
+                    strings.id,
                     source.id,
                     enabled = form.isNew,
                     error = errors["id"],
                     onBlur = { form.shown.leave("id") },
                 ) { form.edit(source.copy(id = it)) }
-                Field("Label", source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
+                Field(strings.label, source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
                 verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
             ) {
-                Picker("Dataset", source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
-                Picker("Channel", source.channel.type, CHANNEL_TYPES) { form.edit(source.copy(channel = Channel(it))) }
+                Picker(strings.dataset, source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
+                Picker(
+                    strings.channel,
+                    source.channel.type,
+                    CHANNEL_TYPES,
+                    text = ::optionName,
+                ) { form.edit(source.copy(channel = Channel(it))) }
                 Field(
-                    "Rate limit per second",
+                    strings.rateLimit,
                     form.rate,
                     keyboardType = KeyboardType.Decimal,
                     error = errors["rate"],
                     onBlur = { form.shown.leave("rate") },
                 ) { form.rate = it }
             }
-            ErrorText(errors["dataset"]?.let { "Dataset: $it" })
-            ErrorText(errors["channel"]?.let { "Channel: $it" })
+            ErrorText(errors["dataset"]?.let { "${strings.dataset}: $it" })
+            ErrorText(errors["channel"]?.let { "${strings.channel}: $it" })
             Text(
                 source.ingestAddress(pubsub),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -161,8 +167,8 @@ private fun SourceForm(
             )
 
             ListEditor(
-                "Mapping",
-                "Add field",
+                strings.mapping,
+                strings.addField,
                 form.rows,
                 form::editRows,
                 { MapRow() },
@@ -171,21 +177,21 @@ private fun SourceForm(
 
             if (asJson || errors["mapping"] != null) {
                 Field(
-                    "Mapping JSON",
+                    strings.mappingJson,
                     form.mappingJson,
                     Modifier.fillMaxWidth().height(220.dp),
                     singleLine = false,
                     error = errors["mapping"],
                     onBlur = { form.shown.leave("mapping") },
                 ) { form.mappingJson = it }
-                TextButton(onClick = form::applyJson) { Text("Apply JSON") }
+                TextButton(onClick = form::applyJson) { Text(strings.applyJson) }
             } else {
-                TextButton(onClick = { asJson = true }) { Text("Edit mapping as JSON") }
+                TextButton(onClick = { asJson = true }) { Text(strings.editAsJson) }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                Button(onClick = { form.save(onSaved) }) { Text("Save source") }
-                if (!form.isNew) OutlinedButton(onClick = onDelete) { Text("Delete source") }
+                Button(onClick = { form.save(onSaved) }) { Text(strings.saveSource) }
+                if (!form.isNew) OutlinedButton(onClick = onDelete) { Text(strings.deleteSource) }
             }
             ErrorText(form.error)
         }
@@ -212,13 +218,13 @@ private fun RowScope.MappingRow(
     row: MapRow,
     set: (MapRow) -> Unit,
 ) {
-    Field("Target", row.target, Modifier.weight(1f)) { set(row.copy(target = it)) }
-    Field("Path", row.path, Modifier.weight(1.5f)) { set(row.copy(path = it)) }
-    CheckboxField("Dimension", row.dim) { set(row.copy(dim = it)) }
+    Field(strings.target, row.target, Modifier.weight(1f)) { set(row.copy(target = it)) }
+    Field(strings.path, row.path, Modifier.weight(1.5f)) { set(row.copy(path = it)) }
+    CheckboxField(strings.dimension, row.dim) { set(row.copy(dim = it)) }
     if (!row.dim) {
-        CheckboxField("Required", row.required) { set(row.copy(required = it)) }
-        Field("Min", row.min, Modifier.width(NUMBER_WIDTH)) { set(row.copy(min = it)) }
-        Field("Max", row.max, Modifier.width(NUMBER_WIDTH)) { set(row.copy(max = it)) }
+        CheckboxField(strings.required, row.required) { set(row.copy(required = it)) }
+        Field(strings.min, row.min, Modifier.width(NUMBER_WIDTH)) { set(row.copy(min = it)) }
+        Field(strings.max, row.max, Modifier.width(NUMBER_WIDTH)) { set(row.copy(max = it)) }
     }
 }
 
@@ -237,26 +243,33 @@ private fun SourceOps(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
             Text(
-                "Status",
+                strings.status,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            Text("Paused", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(strings.paused, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Switch(checked = source.paused, onCheckedChange = onPause)
             IconButton(onClick = ops::refresh) {
-                Icon(MaterialSymbols.Rounded.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    MaterialSymbols.Rounded.Refresh,
+                    contentDescription = strings.refresh,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         ops.status?.let { status ->
             StateChip(status.state)
-            Text("Last record: ${status.lastRecordAt?.shortTime(zone) ?: "never"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Accepted: ${status.accepted.hour} last hour, ${status.accepted.day} last day",
+                strings.lastRecord(status.lastRecordAt?.shortTime(zone) ?: strings.never),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Rejected: ${status.rejected.hour} last hour, ${status.rejected.day} last day",
+                strings.accepted(status.accepted.hour, status.accepted.day),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                strings.rejected(status.rejected.hour, status.rejected.day),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             status.rejections.forEach { rejection ->
@@ -275,27 +288,27 @@ private fun SourceOps(
             }
         }
 
-        Text("Token", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        ConfirmButton("New token", "The current token stops working right away.", "Create token", ops::rotateCredential)
+        Text(strings.token, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        ConfirmButton(strings.newToken, strings.newTokenHelp, strings.createToken, ops::rotateCredential)
         ops.token?.let {
-            Text("Copy the token now, it is shown only once.", color = MaterialTheme.colorScheme.warning)
+            Text(strings.copyToken, color = MaterialTheme.colorScheme.warning)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SelectionContainer(Modifier.weight(1f)) { Text(it, color = MaterialTheme.colorScheme.onSurface) }
-                TextButton(onClick = { clipboard.setText(AnnotatedString(it)) }) { Text("Copy") }
+                TextButton(onClick = { clipboard.setText(AnnotatedString(it)) }) { Text(strings.copy) }
             }
         }
 
-        Text("Test mapping", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(strings.testMapping, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Field(
-            "Sample payload (JSON)",
+            strings.samplePayload,
             ops.sample,
             Modifier.fillMaxWidth().height(160.dp),
             singleLine = false,
             error = ops.sampleError,
         ) { ops.sample = it }
-        OutlinedButton(onClick = { ops.testMapping(mapping) }) { Text("Test mapping") }
+        OutlinedButton(onClick = { ops.testMapping(mapping) }) { Text(strings.testMapping) }
         ops.test?.let { test ->
-            Text("Records: ${test.records.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(strings.records(test.records.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
             test.records.forEach {
                 SelectionContainer {
                     Text(it.toString(), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
@@ -314,11 +327,11 @@ private fun BundleDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Export / import") },
+        title = { Text(strings.exportImport) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
                 Field(
-                    "Bundle JSON",
+                    strings.bundleJson,
                     bundle.text,
                     Modifier.fillMaxWidth().height(360.dp),
                     singleLine = false,
@@ -327,9 +340,9 @@ private fun BundleDialog(
                 bundle.result?.let { result ->
                     Text(
                         if (result.errors.isEmpty()) {
-                            "Imported: ${result.created} created, ${result.updated} updated"
+                            strings.imported(result.created, result.updated)
                         } else {
-                            "Nothing imported, errors: ${result.errors.size}"
+                            strings.nothingImported(result.errors.size)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -340,11 +353,11 @@ private fun BundleDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
-                OutlinedButton(onClick = bundle::export) { Text("Export") }
-                Button(onClick = bundle::import) { Text("Import") }
+                OutlinedButton(onClick = bundle::export) { Text(strings.exportBundle) }
+                Button(onClick = bundle::import) { Text(strings.importBundle) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
     )
 }
 
@@ -360,7 +373,7 @@ private fun StateChip(state: String) {
         }
     Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHighest) {
         Text(
-            humanize(state),
+            optionName(state),
             color = color,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = SMALL_PADDING, vertical = 2.dp),
@@ -371,15 +384,15 @@ private fun StateChip(state: String) {
 private val NUMBER_WIDTH = 120.dp
 private val TWO_PANES_MIN_WIDTH = 1200.dp
 
-private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else "${row.target} from ${row.path}"
+private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else strings.mappedFrom(row.target, row.path)
 
 @Composable
 private fun MappingRowsPreview(dark: Boolean) {
     PreviewTheme(dark) {
         Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
             ListEditor(
-                "Mapping",
-                "Add field",
+                strings.mapping,
+                strings.addField,
                 listOf(
                     MapRow("device", dim = true, path = "deviceId"),
                     MapRow("temperature", path = "vals.temperature", min = "-40", max = "85"),

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.api.ApiException
+import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.UnitDisplay
@@ -78,7 +79,7 @@ fun Widget(
 
                 (error as? ApiException)?.status == 400 -> {
                     Column {
-                        Text("Missing data definition", color = MaterialTheme.colorScheme.warning, fontWeight = FontWeight.Bold)
+                        Text(strings.missingDefinition, color = MaterialTheme.colorScheme.warning, fontWeight = FontWeight.Bold)
                         Text(
                             error.message.orEmpty(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -88,11 +89,11 @@ fun Widget(
                 }
 
                 data == null -> {
-                    ErrorText(error?.message ?: "Couldn't load this widget. Try again later.")
+                    ErrorText(error?.message ?: strings.widgetError)
                 }
 
                 data.series.all { it.rows.isEmpty() } -> {
-                    Text("No data in range", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 widget.type in CHART_TYPES -> {
@@ -104,7 +105,7 @@ fun Widget(
                             dataset,
                         ) { lineChartData(data, widget.options.x ?: "ts", display, labelOf) }
                     if (chart == null) {
-                        Text("No data in range", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         SeriesChart(chart, widget, zone, display)
                     }
@@ -123,7 +124,7 @@ fun Widget(
                 }
 
                 else -> {
-                    Text("Widget type '${widget.type}' is not supported yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(strings.unsupportedWidget(widget.type), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -132,7 +133,7 @@ fun Widget(
             ?.takeIf { widget.type in CHART_TYPES && it !in UNBUCKETED }
             ?.let {
                 Text(
-                    "Every ${bucketText(it)}",
+                    strings.every(bucketText(it)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium,
                 )
