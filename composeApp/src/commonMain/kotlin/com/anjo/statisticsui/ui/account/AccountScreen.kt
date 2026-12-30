@@ -51,7 +51,6 @@ import com.anjo.statisticsui.ui.common.TwoPanes
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.ACCENTS
 import com.anjo.statisticsui.ui.theme.PreviewTheme
-import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Check

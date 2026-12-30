@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.i18n.strings
@@ -56,7 +53,6 @@ import com.anjo.statisticsui.ui.common.TwoPanes
 import com.anjo.statisticsui.ui.common.joinWords
 import com.anjo.statisticsui.ui.theme.SPACE_12
 import com.anjo.statisticsui.ui.theme.SPACE_16
-import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.ui.theme.PreviewTheme
@@ -30,6 +31,8 @@ import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.success
 import com.anjo.statisticsui.ui.theme.warning
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Sensors
 
 private val BADGE_SIZE = 40.dp
 private val TWO_PANES_MIN_WIDTH = 1200.dp
@@ -129,3 +132,21 @@ fun TwoPanes(
         }
     }
 }
+
+@Composable
+private fun CardsPreview(dark: Boolean) {
+    PreviewTheme(dark) {
+        SectionCard("Living room", MaterialSymbols.Rounded.Sensors, Modifier.padding(SPACE_16)) {
+            StateChip("receiving")
+            Detail("Dataset", "climate")
+        }
+    }
+}
+
+@Preview(widthDp = 360)
+@Composable
+private fun CardsLight() = CardsPreview(dark = false)
+
+@Preview(widthDp = 360)
+@Composable
+private fun CardsDark() = CardsPreview(dark = true)

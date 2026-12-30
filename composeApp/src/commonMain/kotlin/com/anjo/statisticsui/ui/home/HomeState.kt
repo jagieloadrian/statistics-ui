@@ -64,6 +64,7 @@ class HomeState(
     }
 
     suspend fun preview(id: String) {
+        if (id in previews) return
         previews[id] = runSuspendCatching { loadPreview(id, prefs.units, api) }
     }
 
