@@ -3,8 +3,6 @@ package com.anjo.statisticsui.api
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.model.ImportResult
 import com.anjo.statisticsui.model.Kind
-import com.anjo.statisticsui.model.LoginResponse
-import com.anjo.statisticsui.model.NewUser
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.User
 import io.kotest.assertions.throwables.shouldThrow
@@ -12,7 +10,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.pluginOrNull
 import io.ktor.http.HttpMethod
@@ -23,51 +21,33 @@ import kotlinx.serialization.json.buildJsonObject
 class PlatformApiTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", role = "admin")
-
-        test("loginStoresTheTokenAndSignsLaterRequests") {
-            // given
-            val backend = FakeBackend()
-            backend.reply("auth/login", LoginResponse("t1", ann), HttpMethod.Post)
-            backend.reply("users", listOf(ann))
-
-            // when
-            val user = backend.api.login("ann@example.com", "secret")
-            backend.api.users()
-
-            // then
-            user shouldBe ann
-            backend.session.token shouldBe "t1"
-            backend.session.user shouldBe ann
-            backend.sent(HttpMethod.Post, "auth/login").single().body shouldContain "\"password\":\"secret\""
-            backend.sent(HttpMethod.Get, "users").single().authorization shouldBe "Bearer t1"
-        }
+        val ann = User(sub = "ann", email = "ann@example.com", role = "admin")
 
         test("serverErrorMessageAndDetailsAreShown") {
             // given
             val backend = FakeBackend()
             backend.json(
-                "users",
-                """{"error":"bad","message":"Invalid user","details":["email taken"]}""",
-                HttpMethod.Post,
+                "me/prefs",
+                """{"error":"bad","message":"Invalid preferences","details":["unknown theme"]}""",
+                HttpMethod.Put,
                 HttpStatusCode.BadRequest,
             )
 
             // when
-            val error = shouldThrow<ApiException> { backend.api.createUser(NewUser("a@b", role = "viewer", password = "p")) }
+            val error = shouldThrow<ApiException> { backend.api.putPrefs(Prefs(theme = "x")) }
 
             // then
-            error.message shouldBe "Invalid user\nemail taken"
+            error.message shouldBe "Invalid preferences\nunknown theme"
             error.status shouldBe 400
         }
 
         test("errorWithoutBodyShowsTheStatus") {
             // given
             val backend = FakeBackend()
-            backend.json("users", "", status = HttpStatusCode.InternalServerError)
+            backend.json("me", "", status = HttpStatusCode.InternalServerError)
 
             // when
-            val error = shouldThrow<ApiException> { backend.api.users() }
+            val error = shouldThrow<ApiException> { backend.api.me() }
 
             // then
             error.message shouldBe "HTTP 500 Internal Server Error"
@@ -87,24 +67,6 @@ class PlatformApiTest :
             backend.session.user.shouldBeNull()
         }
 
-        test("wrongPasswordKeepsTheSession") {
-            // given
-            val backend = FakeBackend()
-            backend.session.signOut()
-            backend.fail("auth/login", HttpStatusCode.Unauthorized, "Wrong email or password", HttpMethod.Post)
-
-            // when
-            val error = shouldThrow<ApiException> { backend.api.login("ann@example.com", "wrong") }
-
-            // then
-            error.message shouldBe "Wrong email or password"
-            backend
-                .sent(HttpMethod.Post, "auth/login")
-                .single()
-                .authorization
-                .shouldBeNull()
-        }
-
         test("unreachableServerIsExplained") {
             // given
             val backend = FakeBackend()
@@ -118,18 +80,33 @@ class PlatformApiTest :
             error.status shouldBe 0
         }
 
-        test("logoutSignsOutEvenWhenTheServerFails") {
+        test("requestsCarryTheTokenOnlyWhenThereIsOne") {
             // given
             val backend = FakeBackend()
-            backend.session.signIn("t1", ann)
-            backend.fail("auth/logout", HttpStatusCode.InternalServerError, "Down", HttpMethod.Post)
+            backend.reply("me", ann)
 
             // when
-            val result = backend.api.logout()
+            backend.api.me()
+            backend.session.signIn("t1", ann)
+            backend.api.me()
 
             // then
-            result.exceptionOrNull()?.message shouldBe "Down"
-            backend.session.token.shouldBeNull()
+            backend.sent(HttpMethod.Get, "me").map { it.authorization } shouldBe listOf(null, "Bearer t1")
+        }
+
+        test("canEditIsReadButNeverSentBack") {
+            // given
+            val backend = FakeBackend()
+            backend.json("dashboards/d1", """{"id":"d1","canEdit":true}""")
+            backend.ok("dashboards/d1", HttpMethod.Put)
+
+            // when
+            val dashboard = backend.api.dashboard("d1")
+            backend.api.putDashboard(dashboard)
+
+            // then
+            dashboard.canEdit shouldBe true
+            backend.sent(HttpMethod.Put, "dashboards/d1").single().body shouldNotContain "canEdit"
         }
 
         test("meAndPrefsUpdateTheSessionUser") {
@@ -171,18 +148,18 @@ class PlatformApiTest :
         test("sharesAndCredentials") {
             // given
             val backend = FakeBackend()
-            backend.json("dashboards/d1/shares", """{"userIds":[1,2]}""")
+            backend.json("dashboards/d1/shares", """{"groups":["statistics-team-a","statistics-team-b"]}""")
             backend.ok("dashboards/d1/shares", HttpMethod.Put)
             backend.json("sources/s1/credential", """{"token":"secret-token"}""", HttpMethod.Post)
 
             // when
             val shares = backend.api.shares("d1")
-            backend.api.putShares("d1", listOf(3))
+            backend.api.putShares("d1", listOf("statistics-team-c"))
             val token = backend.api.rotateCredential("s1")
 
             // then
-            shares shouldBe listOf(1L, 2L)
-            backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldBe """{"userIds":[3]}"""
+            shares shouldBe listOf("statistics-team-a", "statistics-team-b")
+            backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldBe """{"groups":["statistics-team-c"]}"""
             token shouldBe "secret-token"
         }
 

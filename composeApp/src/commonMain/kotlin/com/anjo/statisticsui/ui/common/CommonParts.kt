@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -38,14 +37,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.anjo.statisticsui.model.Prefs
+import com.anjo.statisticsui.model.plain
 import com.anjo.statisticsui.ui.theme.LARGE_MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_PADDING
@@ -132,12 +129,10 @@ fun Field(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     singleLine: Boolean = true,
-    password: Boolean = false,
-    keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
+    keyboardType: KeyboardType = KeyboardType.Text,
     help: String? = null,
     error: String? = null,
     onBlur: () -> Unit = {},
-    onDone: (() -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -149,13 +144,7 @@ fun Field(
         singleLine = singleLine,
         isError = error != null,
         supportingText = (error ?: help)?.let { { Text(it) } },
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = keyboardType,
-                imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default,
-            ),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier =
             modifier.onFocusChanged {
                 if (focused && !it.isFocused) onBlur()
@@ -265,14 +254,16 @@ fun <T> ListEditor(
     SectionTitle(title)
     items.forEachIndexed { i, item ->
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(SMALL_PADDING),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-                verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
-            ) {
-                row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
-                IconButton(onClick = { onChange(items.filterIndexed { j, _ -> j != i }) }) {
+            Row(Modifier.fillMaxWidth().padding(SMALL_PADDING)) {
+                FlowRow(
+                    Modifier.weight(1f),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                    verticalArrangement = Arrangement.spacedBy(SMALL_PADDING),
+                ) {
+                    row(item) { changed -> onChange(items.mapIndexed { j, old -> if (j == i) changed else old }) }
+                }
+                IconButton(onClick = { onChange(items.filterIndexed { j, _ -> j != i }) }, Modifier.padding(top = SMALL_PADDING)) {
                     Icon(MaterialSymbols.Rounded.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -294,7 +285,6 @@ fun NumberField(
     onBlur: () -> Unit = {},
     onChange: (Double?) -> Unit,
 ) {
-    fun Double.plain() = if (this % 1.0 == 0.0) toLong().toString() else toString()
     var text by remember { mutableStateOf(value?.plain().orEmpty()) }
     val changedOutside = text.toDoubleOrNull() != value
     if (changedOutside) text = value?.plain().orEmpty()

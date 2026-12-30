@@ -29,21 +29,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.anjo.statisticsui.model.Prefs
+import com.anjo.statisticsui.model.teamName
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenTitle
 import com.anjo.statisticsui.ui.common.SectionTitle
-import com.anjo.statisticsui.ui.common.ShownErrors
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.ACCENTS
+import com.anjo.statisticsui.ui.theme.PreviewTheme
 import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_PADDING
-import com.anjo.statisticsui.validation.MIN_PASSWORD_LENGTH
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Check
 import com.composables.icons.materialsymbols.rounded.Logout
@@ -59,6 +62,7 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
     LaunchedEffect(Unit) { state.load() }
     DisposableEffect(Unit) { onDispose(state::discardPrefs) }
     val prefs = state.prefs
+    val uriHandler = LocalUriHandler.current
 
     Column(
         Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState()),
@@ -71,13 +75,18 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
         ) {
             state.user?.let {
                 Text(
-                    "${it.name.ifBlank { it.email }} · ${it.email} · ${it.role}",
+                    (listOfNotNull(it.name, it.email, it.role) + it.teams.map(::teamName)).joinToString(" · "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = state::signOut) {
-                Icon(MaterialSymbols.Rounded.Logout, contentDescription = null)
-                Text("Sign out")
+            state.adminUrl?.let { url ->
+                OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text("Manage people in Authentik") }
+            }
+            if (state.canSignOut) {
+                OutlinedButton(onClick = { state.signOut() }) {
+                    Icon(MaterialSymbols.Rounded.Logout, contentDescription = null)
+                    Text("Sign out")
+                }
             }
         }
 
@@ -104,8 +113,6 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
         Button(onClick = state::savePrefs) { Text("Save preferences") }
         state.prefsInfo?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         ErrorText(state.prefsError)
-
-        if (state.canChangePassword) PasswordForm(state)
     }
 }
 
@@ -158,52 +165,18 @@ private fun AccentPicker(
 private fun accentLabel(id: String) = id.replace('-', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
-private fun PasswordForm(state: AccountState) {
-    val errors = state.passwordErrors
-    SectionTitle("Change password")
-    PasswordField(
-        "Current password",
-        state.currentPassword,
-        errors["current"],
-        state.passwordShown,
-        "current",
-    ) { state.currentPassword = it }
-    PasswordField(
-        "New password",
-        state.newPassword,
-        errors["new"],
-        state.passwordShown,
-        "new",
-        help = "At least $MIN_PASSWORD_LENGTH characters",
-    ) {
-        state.newPassword = it
+private fun AccentPickerPreview(dark: Boolean) {
+    PreviewTheme(dark) {
+        Column(Modifier.padding(SMALL_PADDING), verticalArrangement = Arrangement.spacedBy(SMALL_PADDING)) {
+            AccentPicker(Prefs().accent) {}
+        }
     }
-    PasswordField("Repeat new password", state.repeatedPassword, errors["repeated"], state.passwordShown, "repeated") {
-        state.repeatedPassword = it
-    }
-    Button(onClick = state::changePassword) { Text("Change password") }
-    state.passwordInfo?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    ErrorText(state.passwordError)
 }
 
+@Preview(widthDp = 360)
 @Composable
-private fun PasswordField(
-    label: String,
-    value: String,
-    error: String?,
-    shown: ShownErrors,
-    key: String,
-    help: String? = null,
-    onChange: (String) -> Unit,
-) {
-    Field(
-        label,
-        value,
-        Modifier.widthIn(max = FIELD_WIDTH).fillMaxWidth(),
-        password = true,
-        help = help,
-        error = error,
-        onBlur = { shown.leave(key) },
-        onChange = onChange,
-    )
-}
+private fun AccentPickerLight() = AccentPickerPreview(dark = false)
+
+@Preview(widthDp = 360)
+@Composable
+private fun AccentPickerDark() = AccentPickerPreview(dark = true)

@@ -16,6 +16,4 @@ sealed class Screen(
     data object Sources : Screen("sources")
 
     data object Datasets : Screen("datasets")
-
-    data object Users : Screen("users")
 }

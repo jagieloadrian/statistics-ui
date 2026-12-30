@@ -6,21 +6,19 @@ import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.model.AuthConfig
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.DefinitionSummary
-import com.anjo.statisticsui.model.LoginResponse
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.navigation.NavGraph
 import com.anjo.statisticsui.ui.splash.SplashScreen
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 
 @OptIn(ExperimentalTestApi::class)
 class AppNavigationTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", role = "admin")
+        val ann = User(sub = "ann", email = "ann@example.com", role = "admin")
 
         fun FakeBackend.home() {
             reply("auth/config", AuthConfig())
@@ -28,7 +26,7 @@ class AppNavigationTest :
             reply("dashboards/energy", Dashboard(id = "energy", title = "Energy use"))
             reply("datasets", emptyList<DefinitionSummary>())
             reply("sources", emptyList<DefinitionSummary>())
-            reply("users", listOf(ann))
+            reply("me", ann)
         }
 
         test("splashFinishes") {
@@ -45,20 +43,14 @@ class AppNavigationTest :
             }
         }
 
-        test("signedOutUserSignsInAndOpensADashboard") {
+        test("localUserOpensADashboard") {
             uiTest {
                 // given
                 val backend = FakeBackend()
-                backend.session.signOut()
                 backend.home()
-                backend.reply("auth/login", LoginResponse("t1", ann), HttpMethod.Post)
                 show(backend) { NavGraph(rememberNavController()) }
 
                 // when
-                awaitText("Email")
-                type("Email", "ann@example.com")
-                type("Password", "secret")
-                click("Sign in")
                 awaitText("Energy")
                 click("Energy")
 
@@ -73,8 +65,6 @@ class AppNavigationTest :
                 // given
                 val backend = FakeBackend()
                 backend.home()
-                backend.session.signIn("t1", ann)
-                backend.reply("me", ann)
                 show(backend) { NavGraph(rememberNavController()) }
 
                 // when
@@ -86,12 +76,11 @@ class AppNavigationTest :
             }
         }
 
-        test("rememberedSessionOpensTheHomeDashboard") {
+        test("homeDashboardOpensAndSignOutGoesToLogin") {
             uiTest {
                 // given
                 val backend = FakeBackend()
                 backend.home()
-                backend.session.signIn("t1", ann)
                 backend.reply("me", ann.copy(prefs = Prefs(homeDashboard = "energy")))
                 show(backend) { NavGraph(rememberNavController()) }
 
@@ -104,26 +93,30 @@ class AppNavigationTest :
                     ?.homeDashboard shouldBe "energy"
 
                 // when
+                backend.provider()
                 backend.session.signOut()
 
                 // then
-                awaitText("Email")
+                awaitText("Sign in with Authentik")
             }
         }
 
-        test("expiredSessionGoesToLogin") {
+        test("expiredTokenGoesToLogin") {
             uiTest {
                 // given
                 val backend = FakeBackend()
                 backend.home()
+                show(backend) { NavGraph(rememberNavController()) }
+                awaitText("Energy")
+                backend.provider()
                 backend.session.signIn("expired", ann)
-                backend.fail("me", HttpStatusCode.Unauthorized, "Session expired")
+                backend.fail("dashboards/energy", HttpStatusCode.Unauthorized, "Sign in again")
 
                 // when
-                show(backend) { NavGraph(rememberNavController()) }
+                click("Energy")
 
                 // then
-                awaitText("Email")
+                awaitText("Sign in with Authentik")
             }
         }
     })

@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.runSuspendCatching
+import com.anjo.statisticsui.auth.Session
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DimensionValue
@@ -16,7 +17,6 @@ import com.anjo.statisticsui.model.Kind
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.TimeRange
-import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.VariableValue
 import com.anjo.statisticsui.model.Widget
@@ -35,6 +35,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+const val GROUPS_VISIBILITY = "groups"
 private val SEARCH_DEBOUNCE = 250.milliseconds
 
 class DashboardState(
@@ -91,6 +92,7 @@ class DashboardState(
 
 class DashboardEditorState(
     initial: Dashboard,
+    ownTeams: List<String>,
     private val api: PlatformApi,
     private val scope: CoroutineScope,
 ) {
@@ -100,9 +102,9 @@ class DashboardEditorState(
     var datasetIds by mutableStateOf(emptyList<String>())
         private set
     val datasets = mutableStateMapOf<String, Dataset>()
-    var users by mutableStateOf(emptyList<User>())
+    var teams by mutableStateOf(ownTeams.toSet())
         private set
-    var shared by mutableStateOf(emptySet<Long>())
+    var shared by mutableStateOf(emptySet<String>())
         private set
     var error by mutableStateOf<String?>(null)
         private set
@@ -119,8 +121,8 @@ class DashboardEditorState(
     suspend fun load() =
         reporting({ error = it }) {
             launch { datasetIds = api.list(Kind.DATASETS).map { it.id } }
-            users = api.users()
             shared = api.shares(dashboard.id).toSet()
+            teams = teams + shared
         }
 
     suspend fun loadDatasets(ids: Set<String>) =
@@ -128,8 +130,8 @@ class DashboardEditorState(
             runSuspendCatching { api.dataset(id) }.fold({ datasets[id] = it }, { error = it.message })
         }
 
-    fun toggleShare(userId: Long) {
-        shared = if (userId in shared) shared - userId else shared + userId
+    fun toggleShare(team: String) {
+        shared = if (team in shared) shared - team else shared + team
     }
 
     fun toggleWidget(index: Int) {
@@ -170,7 +172,7 @@ class DashboardEditorState(
     }
 
     private suspend fun saveSharesThenDashboard(onSave: suspend (Dashboard) -> Unit) {
-        if (dashboard.visibility == "users") api.putShares(dashboard.id, shared.toList())
+        if (dashboard.visibility == GROUPS_VISIBILITY) api.putShares(dashboard.id, shared.toList())
         onSave(dashboard)
     }
 
@@ -229,9 +231,10 @@ fun rememberDashboardState(
 fun rememberDashboardEditorState(
     initial: Dashboard,
     api: PlatformApi = koinInject(),
+    session: Session = koinInject(),
 ): DashboardEditorState {
     val scope = rememberCoroutineScope()
-    return remember(initial) { DashboardEditorState(initial, api, scope) }
+    return remember(initial) { DashboardEditorState(initial, session.user?.teams.orEmpty(), api, scope) }
 }
 
 @Composable

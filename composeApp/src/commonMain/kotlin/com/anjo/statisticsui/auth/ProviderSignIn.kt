@@ -1,6 +1,5 @@
 package com.anjo.statisticsui.auth
 
-import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.model.User
 import io.ktor.http.parseQueryString
 
@@ -16,6 +15,8 @@ fun parseCallback(query: String): Callback? {
     return Callback(p["code"], p["state"], p["error"]?.let { p["error_description"] ?: it })
 }
 
-expect suspend fun providerSignIn(api: PlatformApi): User?
+expect suspend fun providerSignIn(signIn: SignIn): User?
 
-expect suspend fun resumeProviderSignIn(api: PlatformApi): User?
+expect suspend fun resumeProviderSignIn(signIn: SignIn): User?
+
+expect suspend fun providerSignOut(signIn: SignIn)

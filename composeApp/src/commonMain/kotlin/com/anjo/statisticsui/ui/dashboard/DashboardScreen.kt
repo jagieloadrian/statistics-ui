@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.anjo.statisticsui.auth.Session
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.VariableValue
@@ -41,7 +40,6 @@ import com.anjo.statisticsui.ui.theme.SMALL_MEDIUM_PADDING
 import com.anjo.statisticsui.ui.theme.SMALL_PADDING
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Edit
-import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -52,7 +50,6 @@ private val ROW_HEIGHT = 80.dp
 fun DashboardScreen(
     id: String,
     navController: NavHostController,
-    session: Session = koinInject(),
     state: DashboardState = rememberDashboardState(id),
 ) {
     LaunchedEffect(state) { state.load() }
@@ -61,8 +58,8 @@ fun DashboardScreen(
 
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
         ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, navController) {
-            if (!state.editing && session.canEdit) {
-                Button(onClick = { state.editing = true }, enabled = dashboard != null) {
+            if (!state.editing && dashboard?.canEdit == true) {
+                Button(onClick = { state.editing = true }) {
                     Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
                     Text("Edit dashboard")
                 }

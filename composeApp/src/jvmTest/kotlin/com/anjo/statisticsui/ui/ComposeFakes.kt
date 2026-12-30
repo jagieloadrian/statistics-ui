@@ -37,6 +37,7 @@ internal fun ComposeUiTest.show(
                 module {
                     single { backend.api }
                     single { backend.session }
+                    single { backend.signIn }
                 },
             )
         }

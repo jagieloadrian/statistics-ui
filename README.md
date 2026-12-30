@@ -1,7 +1,7 @@
 # Statistics-UI
 
 Compose Multiplatform frontend (desktop JVM, web) of the universal statistics platform. Backend and the platform
-spec live in the `StatisticsService` repo (spec 004).
+spec live in the `StatisticsService` repo (specs 004 and 006).
 
 How it fits with statistics-service, NATS, Postgres and the homelab (diagrams):
 [homelab-infra `docs/architecture.md`](https://github.com/jagieloadrian/homelab-infra/blob/main/docs/architecture.md).
@@ -10,13 +10,13 @@ How data gets into the dashboards:
 
 ## Backend URL
 
-The app calls `http://127.0.0.1:8080/api/v2`. Another backend is a build-time setting, e.g.
+The app calls `http://127.0.0.1:8080/api/v3`. Another backend is a build-time setting, e.g.
 `./gradlew :composeApp:wasmJsBrowserDistribution -PbackendUrl=https://stats.example.com`; an empty value
 (`-PbackendUrl=`) makes the web build call the origin it was loaded from (see Deployment).
 
 ## Run locally
 
-Backend first, with its local profile (password sign-in, no OIDC, CORS for this dev server), in `StatisticsService`:
+Backend first, with its local profile (a fixed local admin, no sign-in, CORS for this dev server), in `StatisticsService`:
 
 ```shell
 docker compose -f .devops/postgres-compose/compose.yaml up -d
@@ -37,33 +37,33 @@ Desktop (JVM window):
 ./gradlew :composeApp:run
 ```
 
-Sign in as `admin@local` / `change-me-now`.
+The local profile needs no sign-in: the app opens as user `local`.
 
 Tests: `./gradlew :composeApp:jvmTest` (the common tests run on the JVM). Lint: `./gradlew ktlintCheck`
 (ktlint, official style; `./gradlew ktlintFormat` fixes most findings). `./gradlew check` runs both.
 
 ## Sign in
 
-Sign in with the bootstrap admin (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, created on the backend's first start while there
-are no users). The token is kept between runs (desktop: Java preferences, web: `localStorage`). Sign out from the drawer.
+People sign in with Authentik (OpenID Connect, authorization code with PKCE). The app reads the issuer and client ID
+from the backend (`GET /auth/config`) and sends the access token with every request. Without a provider in that answer
+the backend runs its local profile, and the app opens without sign-in.
 
-The login screen shows what the backend enables (`GET /auth/config`): the password form, a **Sign in with …**
-button for its OpenID Connect provider, or both. Provider sign-in:
-
-- web: the page goes to the provider and comes back to the app's origin, which finishes the sign-in;
-- desktop: the system browser opens the provider; the app waits on `http://127.0.0.1:<random port>/callback`
+- web: the page goes to Authentik and comes back to the app's origin. It must be `https://statistics.<domain>/`;
+  Authentik refuses other addresses, including `http://statistics.home.arpa/`;
+- desktop: the system browser opens Authentik; the app waits on `http://127.0.0.1:<random port>/callback`
   (**Cancel** stops waiting). Close the browser tab when it says so.
 
-Redirect URIs to register at the provider: the web UI's origin + `/` (dev: `http://localhost:8081/`) and
-`http://127.0.0.1/callback` (desktop; the provider must accept any port for loopback, RFC 8252).
+Tokens stay in memory only and last 15 minutes. After that, or after a page reload, click **Sign in with Authentik**
+again; Authentik usually remembers you. **Sign out** in **Account** also ends the Authentik session.
 
-Admins add other accounts under **Users** with an initial password:
+Accounts, roles and teams are managed in Authentik groups:
 
-| Role | Can |
-|------|-----|
-| viewer | open dashboards shared with them or with everyone |
-| editor | also create dashboards and edit their own, share them |
-| admin | everything: sources, datasets, users, export/import |
+| Group | Can |
+|-------|-----|
+| `statistics-viewer` | open dashboards shared with their teams or with everyone |
+| `statistics-editor` | also create dashboards, edit and share their own |
+| `statistics-admin` | everything: sources, datasets, export/import, all dashboards |
+| `statistics-team-<name>` | gives no role; dashboards with visibility `groups` are shared with these teams |
 
 In **Sources** the channel picks how data arrives: `push` (HTTP, address `/api/v2/ingest/<id>`) or `pubsub`
 (the broker the backend runs with). For `pubsub` the editor shows where collectors publish, from the `pubsub` field of
@@ -72,8 +72,7 @@ with header `Authorization: Bearer <source token>`; without a broker (`BROKER=no
 Like the backend, a `pubsub` source needs at least one mapping rule and an `identity` in every rule (redelivered
 messages are deduplicated by it).
 
-**Account** sets time zone, units (metric/imperial), theme, home dashboard (opened after sign-in) and the password
-(not shown for provider-only accounts or when password sign-in is off).
+**Account** sets time zone, units (metric/imperial), theme, colour and home dashboard (opened after sign-in).
 
 ## Deployment (homelab)
 
@@ -83,8 +82,8 @@ and no secrets: the image holds only the static files, built with `-PbackendUrl=
 on the origin it loaded the UI from.
 
 - **Who calls it:** only the ingress gateway (`home-gateway` in `istio-ingress`, principal
-  `cluster.local/ns/istio-ingress/sa/home-gateway-istio`) through the HTTPRoute for `statistics.home.arpa`.
-- **Whom it calls:** nobody inside the cluster. The browser calls the backend at `http://statistics.home.arpa/api/`,
+  `cluster.local/ns/istio-ingress/sa/home-gateway-istio`) through the HTTPRoute for `statistics.home.arpa` and `statistics.<domain>`.
+- **Whom it calls:** nobody inside the cluster. The browser calls the backend at `https://statistics.<domain>/api/` and Authentik at `https://auth.<domain>`,
   routed by the `statistics-service` HTTPRoute (PathPrefix `/api/`, same host) from the `StatisticsService` repo.
 - **Image:** UID/GID 10001, read-only root filesystem (writes only to `/tmp`), plain HTTP on `0.0.0.0:8080`,
   `GET /health/live` and `GET /health/ready`, JSON access log on stdout (`timestamp`, `level`, `message`,
@@ -109,7 +108,7 @@ homelab-infra is private: CI `devops.yml` fetches `charts/app` with a token of t
 installed on homelab-infra too (GitHub → Settings → GitHub Apps → the app → Configure → Repository access → add
 `homelab-infra`); without it the step fails with `Not Found`.
 
-Register `http://statistics.home.arpa/` as a redirect URI of the OIDC client at the provider.
+The redirect URIs are part of the Authentik client `statistics` in homelab-infra (`docs/authentik.md`).
 
 ### Definition of Ready
 

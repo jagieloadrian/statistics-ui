@@ -1,7 +1,6 @@
 package com.anjo.statisticsui.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.anjo.statisticsui.FakeBackend
@@ -21,7 +20,7 @@ import io.ktor.http.HttpStatusCode
 class AccountScreenTest :
     FunSpec({
 
-        val ann = User(id = 1, email = "ann@example.com", name = "Ann", role = "editor")
+        val ann = User(sub = "ann", email = "ann@example.com", name = "Ann", role = "editor", teams = listOf("statistics-team-family"))
 
         fun FakeBackend.account() {
             session.signIn("t1", ann)
@@ -40,7 +39,7 @@ class AccountScreenTest :
                     HttpMethod.Put,
                 )
                 show(backend) { AccountScreen() }
-                awaitText("Ann · ann@example.com · editor")
+                awaitText("Ann · ann@example.com · editor · family")
 
                 // when
                 pick("Theme", "dark")
@@ -64,38 +63,12 @@ class AccountScreenTest :
             }
         }
 
-        test("changesThePassword") {
-            uiTest {
-                // given
-                val backend = FakeBackend()
-                backend.account()
-                backend.ok("me/password", HttpMethod.Put)
-                show(backend) { AccountScreen() }
-
-                // when
-                click("Change password")
-
-                // then
-                awaitText("Required")
-
-                // when
-                type("Current password", "old-password")
-                type("New password", "new-password")
-                type("Repeat new password", "new-password")
-                click("Change password")
-
-                // then
-                awaitText("Password changed; your other sessions were signed out")
-            }
-        }
-
         test("showsErrorsAndSignsOut") {
             uiTest {
                 // given
                 val backend = FakeBackend()
                 backend.account()
                 backend.fail("me/prefs", HttpStatusCode.BadRequest, "Unknown time zone", HttpMethod.Put)
-                backend.ok("auth/logout", HttpMethod.Post)
                 show(backend) { AccountScreen() }
 
                 // when
@@ -110,22 +83,6 @@ class AccountScreenTest :
 
                 // then
                 backend.session.user.shouldBeNull()
-            }
-        }
-
-        test("providerAccountsCannotChangeThePassword") {
-            uiTest {
-                // given
-                val backend = FakeBackend()
-                backend.account()
-                backend.session.signIn("t1", ann.copy(hasPassword = false))
-
-                // when
-                show(backend) { AccountScreen() }
-                awaitText("Save preferences")
-
-                // then
-                onAllNodes(hasText("Change password")).fetchSemanticsNodes().size shouldBe 0
             }
         }
     })

@@ -18,31 +18,6 @@ import io.kotest.matchers.string.shouldStartWith
 class ValidationTest :
     FunSpec({
 
-        test("emailNeedsLocalPartAtAndDomain") {
-            emailError("admin@local") shouldBe null
-            emailError(" user@example.com ") shouldBe null
-            emailError("") shouldBe "Required"
-            emailError("user") shouldBe "Not an email address"
-            emailError("a b@example.com") shouldBe "Not an email address"
-            emailError("a@b@c") shouldBe "Not an email address"
-        }
-
-        test("loginRequiresEmailAndPassword") {
-            loginErrors("", "") shouldBe mapOf("email" to "Required", "password" to "Required")
-            loginErrors("admin@local", "x").shouldBeEmpty()
-        }
-
-        test("passwordChangeMirrorsTheBackendMinimum") {
-            passwordChangeErrors("old", "0123456789", "0123456789").shouldBeEmpty()
-            passwordChangeErrors("", "short", "other") shouldBe
-                mapOf("current" to "Required", "new" to "At least 10 characters", "repeated" to "Passwords differ")
-        }
-
-        test("newUserChecksEmailRoleAndPassword") {
-            newUserErrors("new@example.com", "editor", "0123456789").shouldBeEmpty()
-            newUserErrors("new", "owner", "123").keys shouldBe setOf("email", "role", "password")
-        }
-
         test("idsFollowTheBackendPattern") {
             idError("temp-sensors_2") shouldBe null
             idError("_x") shouldBe null

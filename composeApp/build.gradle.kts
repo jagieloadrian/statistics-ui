@@ -53,6 +53,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.compose.navigation)
             implementation(libs.compose.material.symbols.rounded)
             implementation(libs.ktor.client.core)
@@ -89,17 +90,15 @@ kotlin {
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
-    val prefsRoot =
-        layout.buildDirectory
-            .dir("test-prefs")
-            .get()
-            .asFile
-    systemProperty("java.util.prefs.userRoot", prefsRoot.path)
-    doFirst { prefsRoot.deleteRecursively() }
 }
 
 kover {
     reports {
+        filters {
+            excludes {
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
         verify {
             rule {
                 minBound(50)

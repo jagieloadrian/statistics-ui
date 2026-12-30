@@ -11,15 +11,8 @@ import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.ImportResult
 import com.anjo.statisticsui.model.Kind
-import com.anjo.statisticsui.model.LoginRequest
-import com.anjo.statisticsui.model.LoginResponse
 import com.anjo.statisticsui.model.MappingTestRequest
 import com.anjo.statisticsui.model.MappingTestResult
-import com.anjo.statisticsui.model.NewUser
-import com.anjo.statisticsui.model.OidcLoginRequest
-import com.anjo.statisticsui.model.OidcStart
-import com.anjo.statisticsui.model.OidcStartRequest
-import com.anjo.statisticsui.model.PasswordChange
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
@@ -27,7 +20,6 @@ import com.anjo.statisticsui.model.Shares
 import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.SourceStatus
 import com.anjo.statisticsui.model.User
-import com.anjo.statisticsui.model.UserUpdate
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -56,54 +48,18 @@ class PlatformApi(
     private val client: HttpClient,
     private val session: Session,
 ) {
-    suspend fun login(
-        email: String,
-        password: String,
-    ): User = signedIn(request("auth/login") { json(HttpMethod.Post, LoginRequest(email, password)) })
-
     suspend fun authConfig(): AuthConfig = request("auth/config")
-
-    suspend fun oidcStart(redirectUri: String): OidcStart =
-        request("auth/oidc/start") { json(HttpMethod.Post, OidcStartRequest(redirectUri)) }
-
-    suspend fun oidcLogin(
-        code: String,
-        codeVerifier: String,
-        redirectUri: String,
-    ): User = signedIn(request("auth/oidc") { json(HttpMethod.Post, OidcLoginRequest(code, codeVerifier, redirectUri)) })
-
-    suspend fun logout(): Result<Unit> {
-        val serverRevocation = runSuspendCatching { request<Unit>("auth/logout") { method = HttpMethod.Post } }
-        session.signOut()
-        return serverRevocation
-    }
 
     suspend fun me(): User = request<User>("me").also { session.user = it }
 
     suspend fun putPrefs(prefs: Prefs): User = request<User>("me/prefs") { json(HttpMethod.Put, prefs) }.also { session.user = it }
 
-    suspend fun changePassword(
-        current: String,
-        new: String,
-    ): Unit = request("me/password") { json(HttpMethod.Put, PasswordChange(current, new)) }
-
-    suspend fun users(): List<User> = request("users")
-
-    suspend fun createUser(user: NewUser): User = request("users") { json(HttpMethod.Post, user) }
-
-    suspend fun updateUser(
-        id: Long,
-        update: UserUpdate,
-    ): Unit = request("users/$id") { json(HttpMethod.Put, update) }
-
-    suspend fun deleteUser(id: Long): Unit = request("users/$id") { method = HttpMethod.Delete }
-
-    suspend fun shares(dashboardId: String): List<Long> = request<Shares>("dashboards/$dashboardId/shares").userIds
+    suspend fun shares(dashboardId: String): List<String> = request<Shares>("dashboards/$dashboardId/shares").groups
 
     suspend fun putShares(
         dashboardId: String,
-        userIds: List<Long>,
-    ): Unit = request("dashboards/$dashboardId/shares") { json(HttpMethod.Put, Shares(userIds)) }
+        groups: List<String>,
+    ): Unit = request("dashboards/$dashboardId/shares") { json(HttpMethod.Put, Shares(groups)) }
 
     suspend fun list(kind: Kind): List<DefinitionSummary> = request(kind.path)
 
@@ -134,7 +90,10 @@ class PlatformApi(
 
     suspend fun putSource(source: Source): Unit = request("sources/${source.id}") { json(HttpMethod.Put, source) }
 
-    suspend fun putDashboard(dashboard: Dashboard): Unit = request("dashboards/${dashboard.id}") { json(HttpMethod.Put, dashboard) }
+    suspend fun putDashboard(dashboard: Dashboard): Unit =
+        request("dashboards/${dashboard.id}") {
+            json(HttpMethod.Put, dashboard.copy(canEdit = false))
+        }
 
     suspend fun rotateCredential(sourceId: String): String =
         request<Credential>("sources/$sourceId/credential") { method = HttpMethod.Post }.token
@@ -174,12 +133,7 @@ class PlatformApi(
         return result ?: throw response.apiException()
     }
 
-    private fun signedIn(answer: LoginResponse): User {
-        session.signIn(answer.token, answer.user)
-        return answer.user
-    }
-
-    private fun url(path: String) = "${BuildKonfig.backendurl}/api/v2/$path"
+    private fun url(path: String) = "${BuildKonfig.backendurl}/api/v3/$path"
 
     private fun HttpRequestBuilder.authorize() {
         accept(ContentType.Application.Json)

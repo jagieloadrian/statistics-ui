@@ -1,9 +1,11 @@
 package com.anjo.statisticsui.auth
 
-import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.model.User
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Desktop
 import java.net.InetSocketAddress
@@ -11,14 +13,20 @@ import java.net.URI
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-actual suspend fun providerSignIn(api: PlatformApi): User? =
+actual suspend fun providerSignIn(signIn: SignIn): User? =
     Loopback().use { loopback ->
-        val start = api.oidcStart(loopback.redirectUri)
-        Desktop.getDesktop().browse(URI(start.authorizationUrl))
-        api.oidcLogin(loopback.awaitCode(start.state), start.codeVerifier, loopback.redirectUri)
+        val start = signIn.start(loopback.redirectUri)
+        withContext(Dispatchers.IO) { browse(start.authorizationUrl) }
+        signIn.finish(loopback.awaitCode(start.state), start.codeVerifier, loopback.redirectUri)
     }
 
-actual suspend fun resumeProviderSignIn(api: PlatformApi): User? = null
+actual suspend fun resumeProviderSignIn(signIn: SignIn): User? = null
+
+actual suspend fun providerSignOut(signIn: SignIn) {
+    signIn.signOut(redirectUri = null)?.let { url -> withContext(NonCancellable + Dispatchers.IO) { browse(url) } }
+}
+
+private fun browse(url: String) = Desktop.getDesktop().browse(URI(url))
 
 internal class Loopback(
     private val timeout: Duration = 5.minutes,
