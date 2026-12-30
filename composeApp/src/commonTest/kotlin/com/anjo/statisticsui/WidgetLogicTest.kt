@@ -52,7 +52,7 @@ class WidgetLogicTest :
                 )
 
             // when and then
-            statValues(result) shouldBe listOf("Krakow · temp" to JsonPrimitive(2))
+            statValues(result) shouldBe listOf("Krakow" to JsonPrimitive(2))
         }
 
         test("tableDropsEmptyColumnsAndMarksNumbers") {

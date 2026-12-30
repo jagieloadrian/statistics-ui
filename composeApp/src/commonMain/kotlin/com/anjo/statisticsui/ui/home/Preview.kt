@@ -20,6 +20,7 @@ import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.unitDisplay
 import com.anjo.statisticsui.ui.dashboard.CHART_TYPES
+import com.anjo.statisticsui.ui.dashboard.UNIT_DIMENSION
 import com.anjo.statisticsui.ui.dashboard.formatValue
 import com.anjo.statisticsui.ui.dashboard.initialDuration
 import com.anjo.statisticsui.ui.dashboard.initialValues
@@ -70,7 +71,13 @@ internal fun previewOf(
             ?.columns
             ?.firstOrNull { it != x && it != "ts" }
     val shared = widget.sharedUnit(result, dataset)
-    val display = if (shared != null) unitDisplay(shared, units) else UnitDisplay(column?.let { dataset.unitOf(it) })
+    val firstDims =
+        result.series
+            .firstOrNull()
+            ?.dims
+            .orEmpty()
+    val ownUnit = firstDims[UNIT_DIMENSION] ?: column?.let { dataset.unitOf(it) }
+    val display = if (shared != null) unitDisplay(shared, units) else UnitDisplay(ownUnit)
     val labelOf: (String) -> String = { dataset.labelOf(it) }
     if (widget.type in NUMBER_TYPES) {
         return statValues(result, labelOf).firstNotNullOfOrNull { (label, value) ->

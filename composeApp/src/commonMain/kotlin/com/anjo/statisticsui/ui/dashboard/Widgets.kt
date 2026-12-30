@@ -107,7 +107,7 @@ fun Widget(
                     if (chart == null) {
                         Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        SeriesChart(chart, widget, zone, display) { display.unit ?: dataset.unitOf(it) }
+                        SeriesChart(chart, widget, zone, display) { display.unit ?: it.unit ?: dataset.unitOf(it.column) }
                     }
                 }
 

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.strings
+import com.anjo.statisticsui.model.ChartLine
 import com.anjo.statisticsui.model.LineChartData
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
@@ -97,7 +98,7 @@ internal fun SeriesChart(
     widget: Widget,
     zone: TimeZone,
     display: UnitDisplay,
-    unitOf: (String) -> String?,
+    unitOf: (ChartLine) -> String?,
 ) {
     val options = widget.options
     val palette = MaterialTheme.colorScheme.series
@@ -117,7 +118,7 @@ internal fun SeriesChart(
             horizontalArrangement = Arrangement.spacedBy(SPACE_12),
         ) {
             chart.lines.forEachIndexed { i, line ->
-                SeriesName(line.label + unitOf(line.column)?.let { " ($it)" }.orEmpty(), colors[i])
+                SeriesName(line.label + unitOf(line)?.let { " ($it)" }.orEmpty(), colors[i])
             }
         }
     }
@@ -128,7 +129,7 @@ private fun CurrentValues(
     chart: LineChartData,
     colors: List<Color>,
     options: WidgetOptions,
-    unitOf: (String) -> String?,
+    unitOf: (ChartLine) -> String?,
 ) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = SPACE_8),
@@ -139,7 +140,7 @@ private fun CurrentValues(
                 Text(
                     line.points
                         .lastOrNull()
-                        ?.let { formatValue(it.y, options, UnitDisplay(unitOf(line.column))) }
+                        ?.let { formatValue(it.y, options, UnitDisplay(unitOf(line))) }
                         .orEmpty(),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,

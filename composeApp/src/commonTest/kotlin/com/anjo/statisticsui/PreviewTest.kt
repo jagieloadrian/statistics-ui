@@ -7,11 +7,13 @@ import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.ui.dashboard.lineChartData
 import com.anjo.statisticsui.ui.dashboard.sharedUnit
 import com.anjo.statisticsui.ui.home.previewOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 class PreviewTest :
@@ -49,6 +51,25 @@ class PreviewTest :
             chart.sharedUnit(both, mixed).shouldBeNull()
             chart.sharedUnit(rows(), mixed) shouldBe "°C"
             chart.copy(options = WidgetOptions(unit = "K")).sharedUnit(both, mixed) shouldBe "K"
+        }
+
+        test("sensorsAreNamedWithoutTheirUnitAndTheSingleMeasure") {
+            fun sensor(
+                name: String,
+                unit: String,
+                value: Double,
+            ) = Series(
+                dims = mapOf("name" to name, "unit" to unit),
+                columns = listOf("ts", "mean", "state"),
+                rows = listOf(listOf(JsonPrimitive("2026-12-30T10:00:00Z"), JsonPrimitive(value), JsonNull)),
+            )
+            val result = QueryResult("1h", listOf(sensor("Salon temperatura", "°C", 23.9), sensor("Konsola Power", "W", 60.0)))
+
+            val lines = checkNotNull(lineChartData(result)).lines
+
+            lines.map { it.label to it.unit } shouldBe listOf("Salon temperatura" to "°C", "Konsola Power" to "W")
+            previewOf(chart, result, null, "metric")?.value shouldBe "23.9 °C"
+            chart.sharedUnit(QueryResult("1h", result.series.take(1)), null) shouldBe "°C"
         }
 
         test("emptyResultHasNoPreview") {

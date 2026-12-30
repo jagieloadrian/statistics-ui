@@ -105,7 +105,7 @@ class DashboardScreenTest :
 
                 // then
                 awaitText("Temp in Krakow")
-                awaitText("Krakow · Temp")
+                awaitText("Krakow")
                 awaitText("22.5 °C")
                 awaitText("22.5")
                 awaitText("Widget type 'pie' is not supported yet")

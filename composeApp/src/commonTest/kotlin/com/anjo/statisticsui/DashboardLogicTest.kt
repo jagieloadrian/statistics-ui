@@ -57,8 +57,8 @@ class DashboardLogicTest :
             val (first, second, third) = chart.xs
             chart.lines shouldBe
                 listOf(
-                    ChartLine("a · t", "t", listOf(ChartPoint(first, 1.0), ChartPoint(second, 2.0))),
-                    ChartLine("b · t", "t", listOf(ChartPoint(third, 5.0))),
+                    ChartLine("a · t", "t", listOf(ChartPoint(first, 1.0), ChartPoint(second, 2.0)), "a"),
+                    ChartLine("b · t", "t", listOf(ChartPoint(third, 5.0)), "b"),
                 )
             (chart.min to chart.max) shouldBe (1.0 to 5.0)
 
