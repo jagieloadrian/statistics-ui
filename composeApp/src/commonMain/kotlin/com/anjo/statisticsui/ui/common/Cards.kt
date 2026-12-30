@@ -97,3 +97,15 @@ fun StateChip(
         )
     }
 }
+
+@Composable
+fun Detail(
+    label: String,
+    value: String?,
+) {
+    if (value.isNullOrBlank()) return
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value)
+    }
+}

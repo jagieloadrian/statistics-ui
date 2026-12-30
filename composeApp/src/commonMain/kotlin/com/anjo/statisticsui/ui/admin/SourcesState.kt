@@ -45,11 +45,14 @@ class SourcesState(
         private set
     var pubsub by mutableStateOf<PubSubInfo?>(null)
         private set
-    val states = mutableStateMapOf<String, String>()
+    val states = mutableStateMapOf<String, SourceStatus>()
     var selected by mutableStateOf<Source?>(null)
         private set
     var isNew by mutableStateOf(false)
         private set
+    var loading by mutableStateOf(true)
+        private set
+    var editing by mutableStateOf(false)
     var bundleOpen by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
@@ -61,12 +64,16 @@ class SourcesState(
 
     fun reload() =
         scope.attempt({ error = it }) {
-            datasets = api.list(Kind.DATASETS).map { it.id }
-            pubsub = api.authConfig().pubsub
-            sources = api.list(Kind.SOURCES)
+            try {
+                datasets = api.list(Kind.DATASETS).map { it.id }
+                pubsub = api.authConfig().pubsub
+                sources = api.list(Kind.SOURCES)
+            } finally {
+                loading = false
+            }
             sources.forEach { source ->
                 launch {
-                    runSuspendCatching { api.sourceStatus(source.id) }.fold({ states[source.id] = it.state }, { error = it.message })
+                    runSuspendCatching { api.sourceStatus(source.id) }.fold({ states[source.id] = it }, { error = it.message })
                 }
             }
         }
@@ -75,21 +82,25 @@ class SourcesState(
         scope.attempt({ error = it }) {
             selected = api.source(id)
             isNew = false
+            editing = false
         }
 
     fun startNew() {
         selected = Source(id = "", dataset = datasets.firstOrNull().orEmpty())
         isNew = true
+        editing = true
     }
 
     fun close() {
         selected = null
         isNew = false
+        editing = false
     }
 
     fun onSaved(source: Source) {
         selected = source
         isNew = false
+        editing = false
         reload()
     }
 

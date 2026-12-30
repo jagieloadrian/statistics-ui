@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +32,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,25 +55,37 @@ import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.ingestAddress
 import com.anjo.statisticsui.ui.common.CheckboxField
 import com.anjo.statisticsui.ui.common.ConfirmButton
+import com.anjo.statisticsui.ui.common.Detail
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.GuardUnsaved
 import com.anjo.statisticsui.ui.common.ListEditor
+import com.anjo.statisticsui.ui.common.LocalLeaveGuard
 import com.anjo.statisticsui.ui.common.Picker
 import com.anjo.statisticsui.ui.common.ScreenHeader
+import com.anjo.statisticsui.ui.common.SectionCard
 import com.anjo.statisticsui.ui.common.SectionTitle
 import com.anjo.statisticsui.ui.common.StateChip
+import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.common.windowWidth
 import com.anjo.statisticsui.ui.dashboard.displayZone
 import com.anjo.statisticsui.ui.dashboard.shortTime
 import com.anjo.statisticsui.ui.theme.PreviewTheme
+import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_24
+import com.anjo.statisticsui.ui.theme.SPACE_4
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.anjo.statisticsui.ui.theme.success
 import com.anjo.statisticsui.ui.theme.warning
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Account_tree
+import com.composables.icons.materialsymbols.rounded.Key
 import com.composables.icons.materialsymbols.rounded.Refresh
+import com.composables.icons.materialsymbols.rounded.Science
+import com.composables.icons.materialsymbols.rounded.Sensors
+import com.composables.icons.materialsymbols.rounded.Swap_vert
+import com.composables.icons.materialsymbols.rounded.Tune
 
 @Composable
 fun SourcesScreen(state: SourcesState = rememberSourcesState()) {
@@ -83,33 +100,70 @@ fun SourcesScreen(state: SourcesState = rememberSourcesState()) {
 
 @Composable
 private fun SourcesContent(state: SourcesState) {
+    val zone = displayZone()
+    val guard = LocalLeaveGuard.current
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
         ScreenHeader(strings.sources) {
-            OutlinedButton(onClick = { state.bundleOpen = true }) { Text(strings.exportImport) }
+            if (!isCompact()) {
+                TextButton(onClick = { state.bundleOpen = true }) { Text(strings.exportImport) }
+            } else if (state.selected == null) {
+                IconButton(onClick = { state.bundleOpen = true }) {
+                    Icon(MaterialSymbols.Rounded.Swap_vert, contentDescription = strings.exportImport)
+                }
+            }
+            if (!isCompact() || state.selected == null) {
+                NewButton(strings.newSource, emphasized = state.selected == null) { guard.leave(state::startNew) }
+            }
         }
         ErrorText(state.error)
         AdminListDetail(
-            items = state.listed,
-            selectedId = state.selectedId,
-            onSelect = state::select,
-            onNew = state::startNew,
-            newText = strings.newSource,
+            AdminItems(
+                MaterialSymbols.Rounded.Sensors,
+                state.listed,
+                state.loading,
+                strings.noSources,
+                state.selectedId,
+                state::select,
+            ),
             backText = strings.allSources,
             onBack = state::close,
-            status = { id -> state.states[id]?.let { StateChip(it) } },
-            detail =
-                state.selected?.let { source ->
-                    {
-                        SourceForm(
-                            rememberSourceFormState(source, state.isNew, state.sources.map { it.id }),
-                            datasets = state.datasets,
-                            pubsub = state.pubsub,
-                            onSaved = state::onSaved,
-                            onDelete = { state.delete(source.id) },
-                        )
-                    }
-                },
+            subtitle = { item ->
+                state.states[item.id]?.let { strings.lastRecord(it.lastRecordAt?.shortTime(zone) ?: strings.never) }
+            },
+            status = { id -> state.states[id]?.let { StateChip(it.state) } },
+            detail = state.selected?.let { source -> { key(state.editing) { SourceDetail(state, source) } } },
         )
+    }
+}
+
+@Composable
+private fun SourceDetail(
+    state: SourcesState,
+    source: Source,
+) {
+    val form = rememberSourceFormState(source, state.isNew, state.sources.map { it.id })
+    val guard = LocalLeaveGuard.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SPACE_16)) {
+        if (state.editing) {
+            SourceForm(
+                form,
+                datasets = state.datasets,
+                pubsub = state.pubsub,
+                onSaved = state::onSaved,
+                onCancel = { guard.leave { if (state.isNew) state.close() else state.editing = false } },
+                onDelete = { state.delete(source.id) },
+            )
+        } else {
+            SourceStatusCards(source, onPause = { paused -> form.setPaused(paused, state::onSaved) })
+            SectionCard(strings.details, MaterialSymbols.Rounded.Tune) {
+                Detail(strings.dataset, source.dataset)
+                Detail(strings.channel, optionName(source.channel.type))
+                SelectionContainer { Text(source.ingestAddress(state.pubsub)) }
+                Detail(strings.mapping, form.rows.joinToString("\n", transform = ::mappingSummary))
+                FilledTonalButton(onClick = { state.editing = true }) { Text(strings.editSource) }
+            }
+            ErrorText(form.error)
+        }
     }
 }
 
@@ -119,97 +173,76 @@ private fun SourceForm(
     datasets: List<String>,
     pubsub: PubSubInfo?,
     onSaved: (Source) -> Unit,
+    onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val source = form.source
     val errors = form.errors
     var asJson by remember { mutableStateOf(false) }
     GuardUnsaved(form.changed)
-    val fields: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
-                verticalArrangement = Arrangement.spacedBy(SPACE_8),
-            ) {
-                Field(
-                    strings.id,
-                    source.id,
-                    enabled = form.isNew,
-                    error = errors["id"],
-                    onBlur = { form.shown.leave("id") },
-                ) { form.edit(source.copy(id = it)) }
-                Field(strings.optional(strings.label), source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(SPACE_8),
-                verticalArrangement = Arrangement.spacedBy(SPACE_8),
-            ) {
-                Picker(strings.dataset, source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
-                Picker(
-                    strings.channel,
-                    source.channel.type,
-                    CHANNEL_TYPES,
-                    text = ::optionName,
-                ) { form.edit(source.copy(channel = Channel(it))) }
-                Field(
-                    strings.rateLimit,
-                    form.rate,
-                    keyboardType = KeyboardType.Decimal,
-                    error = errors["rate"],
-                    onBlur = { form.shown.leave("rate") },
-                ) { form.rate = it }
-            }
-            ErrorText(errors["dataset"]?.let { "${strings.dataset}: $it" })
-            ErrorText(errors["channel"]?.let { "${strings.channel}: $it" })
-            Text(
-                source.ingestAddress(pubsub),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            ListEditor(
-                strings.mapping,
-                strings.addField,
-                form.rows,
-                form::editRows,
-                { MapRow() },
-                ::mappingSummary,
-            ) { row, set -> MappingRow(row, set) }
-
-            if (asJson || errors["mapping"] != null) {
-                Field(
-                    strings.mappingJson,
-                    form.mappingJson,
-                    Modifier.fillMaxWidth().height(220.dp),
-                    singleLine = false,
-                    error = errors["mapping"],
-                    onBlur = { form.shown.leave("mapping") },
-                ) { form.mappingJson = it }
-                TextButton(onClick = form::applyJson) { Text(strings.applyJson) }
-            } else {
-                TextButton(onClick = { asJson = true }) { Text(strings.editAsJson) }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
-                Button(onClick = { form.save(onSaved) }) { Text(strings.saveSource) }
-                if (!form.isNew) OutlinedButton(onClick = onDelete) { Text(strings.deleteSource) }
-            }
-            ErrorText(form.error)
-        }
+    SectionCard(strings.details, MaterialSymbols.Rounded.Tune) {
+        Field(
+            strings.id,
+            source.id,
+            enabled = form.isNew,
+            error = errors["id"],
+            onBlur = { form.shown.leave("id") },
+        ) { form.edit(source.copy(id = it)) }
+        Field(strings.optional(strings.label), source.label.orEmpty()) { form.edit(source.copy(label = it.ifBlank { null })) }
+        Picker(strings.dataset, source.dataset, datasets) { form.edit(source.copy(dataset = it)) }
+        ErrorText(errors["dataset"]?.let { "${strings.dataset}: $it" })
+        Picker(
+            strings.channel,
+            source.channel.type,
+            CHANNEL_TYPES,
+            text = ::optionName,
+        ) { form.edit(source.copy(channel = Channel(it))) }
+        ErrorText(errors["channel"]?.let { "${strings.channel}: $it" })
+        Text(
+            source.ingestAddress(pubsub),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Field(
+            strings.rateLimit,
+            form.rate,
+            keyboardType = KeyboardType.Decimal,
+            error = errors["rate"],
+            onBlur = { form.shown.leave("rate") },
+        ) { form.rate = it }
     }
-    val ops: @Composable (Modifier) -> Unit = { modifier ->
-        if (!form.isNew) SourceOps(source, mapping = form::mapping, onPause = { paused -> form.setPaused(paused, onSaved) }, modifier)
-    }
-
-    if (windowWidth() < TWO_PANES_MIN_WIDTH) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SPACE_24)) {
-            fields(Modifier)
-            ops(Modifier)
-        }
+    ListEditor(
+        strings.mapping,
+        strings.addField,
+        form.rows,
+        form::editRows,
+        { MapRow() },
+        ::mappingSummary,
+        icon = MaterialSymbols.Rounded.Account_tree,
+    ) { row, set -> MappingRow(row, set) }
+    if (asJson || errors["mapping"] != null) {
+        Field(
+            strings.mappingJson,
+            form.mappingJson,
+            Modifier.height(220.dp),
+            singleLine = false,
+            error = errors["mapping"],
+            onBlur = { form.shown.leave("mapping") },
+        ) { form.mappingJson = it }
+        TextButton(onClick = form::applyJson) { Text(strings.applyJson) }
     } else {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SPACE_24)) {
-            fields(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
-            ops(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+        TextButton(onClick = { asJson = true }) { Text(strings.editAsJson) }
+    }
+    if (!form.isNew) MappingTestCard(source.id, form::mapping)
+    ErrorText(form.error)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
+        Button(onClick = { form.save(onSaved) }) { Text(strings.saveSource) }
+        TextButton(onClick = onCancel) { Text(strings.cancel) }
+        if (!form.isNew) {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(strings.deleteSource) }
         }
     }
 }
@@ -230,75 +263,80 @@ private fun MappingRow(
 }
 
 @Composable
-private fun SourceOps(
+private fun SourceStatusCards(
     source: Source,
-    mapping: () -> List<Rule>,
     onPause: (Boolean) -> Unit,
-    modifier: Modifier,
     ops: SourceOpsState = rememberSourceOpsState(source.id),
 ) {
     LaunchedEffect(source) { ops.refresh() }
     val zone = displayZone()
-    val clipboard = LocalClipboardManager.current
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SPACE_8)) {
-            SectionTitle(strings.status, Modifier.weight(1f))
-            Text(strings.paused, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Switch(checked = source.paused, onCheckedChange = onPause)
-            IconButton(onClick = ops::refresh) {
-                Icon(
-                    MaterialSymbols.Rounded.Refresh,
-                    contentDescription = strings.refresh,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    SectionCard(
+        strings.status,
+        MaterialSymbols.Rounded.Sensors,
+        actions = {
+            IconButton(onClick = ops::refresh) { Icon(MaterialSymbols.Rounded.Refresh, contentDescription = strings.refresh, tint = muted) }
+        },
+    ) {
         ops.status?.let { status ->
             StateChip(status.state)
             Text(
                 strings.lastRecord(status.lastRecordAt?.shortTime(zone) ?: strings.never),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.headlineSmall,
             )
-            Text(
-                strings.accepted(status.accepted.hour, status.accepted.day),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                strings.rejected(status.rejected.hour, status.rejected.day),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(SPACE_4)) {
+                Text(strings.accepted(status.accepted.hour, status.accepted.day), color = muted)
+                Text(strings.rejected(status.rejected.hour, status.rejected.day), color = muted)
+            }
             status.rejections.forEach { rejection ->
-                Text(
-                    "${rejection.at.shortTime(zone)}  ${rejection.reason}",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                rejection.excerpt?.let {
+                Column {
                     Text(
-                        it,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "${rejection.at.shortTime(zone)}  ${rejection.reason}",
+                        color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    rejection.excerpt?.let { Text(it, color = muted, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }
+        Row(
+            Modifier.fillMaxWidth().toggleable(source.paused, role = Role.Switch, onValueChange = onPause),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(strings.paused, Modifier.weight(1f))
+            Switch(checked = source.paused, onCheckedChange = null, modifier = Modifier.padding(vertical = SPACE_8))
+        }
+    }
+    TokenCard(ops)
+    ErrorText(ops.error)
+}
 
-        SectionTitle(strings.token)
+@Composable
+private fun TokenCard(ops: SourceOpsState) {
+    val clipboard = LocalClipboardManager.current
+    SectionCard(strings.token, MaterialSymbols.Rounded.Key) {
         ConfirmButton(strings.newToken, strings.newTokenHelp, strings.createToken, ops::rotateCredential)
         ops.token?.let {
             Text(strings.copyToken, color = MaterialTheme.colorScheme.warning)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SelectionContainer(Modifier.weight(1f)) { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+                SelectionContainer(Modifier.weight(1f)) { Text(it) }
                 TextButton(onClick = { clipboard.setText(AnnotatedString(it)) }) { Text(strings.copy) }
             }
         }
+    }
+}
 
-        SectionTitle(strings.testMapping)
+@Composable
+private fun MappingTestCard(
+    sourceId: String,
+    mapping: () -> List<Rule>,
+    ops: SourceOpsState = rememberSourceOpsState(sourceId),
+) {
+    SectionCard(strings.testMapping, MaterialSymbols.Rounded.Science) {
         Field(
             strings.samplePayload,
             ops.sample,
-            Modifier.fillMaxWidth().height(160.dp),
+            Modifier.height(160.dp),
             singleLine = false,
             error = ops.sampleError,
         ) { ops.sample = it }
@@ -306,9 +344,7 @@ private fun SourceOps(
         ops.test?.let { test ->
             Text(strings.records(test.records.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
             test.records.forEach {
-                SelectionContainer {
-                    Text(it.toString(), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                }
+                SelectionContainer { Text(it.toString(), style = MaterialTheme.typography.bodyMedium) }
             }
             test.errors.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
         }
@@ -356,8 +392,6 @@ private fun BundleDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
     )
 }
-
-private val TWO_PANES_MIN_WIDTH = 1200.dp
 
 private fun mappingSummary(row: MapRow) = if (row.path.isBlank()) row.target else strings.mappedFrom(row.target, row.path)
 

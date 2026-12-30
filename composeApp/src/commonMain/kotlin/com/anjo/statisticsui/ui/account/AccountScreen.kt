@@ -40,6 +40,7 @@ import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.teamName
+import com.anjo.statisticsui.ui.common.Detail
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.Field
 import com.anjo.statisticsui.ui.common.GuardUnsaved
@@ -122,18 +123,6 @@ fun AccountScreen(state: AccountState = rememberAccountState()) {
         }
         if (state.saved) Text(strings.saved, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ErrorText(state.prefsError)
-    }
-}
-
-@Composable
-private fun Detail(
-    label: String,
-    value: String?,
-) {
-    if (value.isNullOrBlank()) return
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -290,10 +291,27 @@ fun <T> ListEditor(
     onChange: (List<T>) -> Unit,
     new: () -> T,
     summary: (T) -> String,
+    icon: ImageVector? = null,
+    row: @Composable ColumnScope.(T, (T) -> Unit) -> Unit,
+) {
+    if (icon == null) {
+        SectionTitle(title)
+        ListRows(addText, items, onChange, new, summary, row)
+    } else {
+        SectionCard(title, icon) { ListRows(addText, items, onChange, new, summary, row) }
+    }
+}
+
+@Composable
+private fun <T> ListRows(
+    addText: String,
+    items: List<T>,
+    onChange: (List<T>) -> Unit,
+    new: () -> T,
+    summary: (T) -> String,
     row: @Composable ColumnScope.(T, (T) -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf<Int?>(null) }
-    if (title.isNotBlank()) SectionTitle(title)
     Column(verticalArrangement = Arrangement.spacedBy(SPACE_8)) {
         items.forEachIndexed { i, item ->
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {

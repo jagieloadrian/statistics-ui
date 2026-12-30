@@ -156,6 +156,10 @@ interface Strings {
     val keepEditing: String
     val discard: String
     val exportImport: String
+    val details: String
+    val editSource: String
+    val noSources: String
+    val noDatasets: String
     val newSource: String
     val allSources: String
     val channel: String

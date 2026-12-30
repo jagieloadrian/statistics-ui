@@ -215,6 +215,13 @@ class ScreenshotsTest :
                 click("Living room Pico")
                 awaitText("Accepted: 60 last hour, 1440 last day")
             }
+            shoot("sources-list", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }) { awaitText("Waiting for data") }
+            shoot("sources-edit", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }) {
+                awaitText("Waiting for data")
+                click("Living room Pico")
+                click("Edit source")
+                awaitText("Save source")
+            }
             shoot("sources-pl", backend, { AppShell("sources", true, true, {}) { SourcesScreen() } }, Polish) {
                 awaitText("Czeka na dane")
                 click("Living room Pico")
