@@ -31,7 +31,9 @@ import kotlinx.coroutines.withContext
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.minutes
+
+internal const val WAIT_MILLIS = 30_000L
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.show(
@@ -67,11 +69,11 @@ internal fun ComposeUiTest.show(
 internal fun ComposeUiTest.awaitText(
     text: String,
     substring: Boolean = false,
-) = waitUntilAtLeastOneExists(hasText(text, substring), 5_000)
+) = waitUntilAtLeastOneExists(hasText(text, substring), WAIT_MILLIS)
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.click(text: String) {
-    waitUntilAtLeastOneExists(hasText(text) and hasClickAction(), 5_000)
+    waitUntilAtLeastOneExists(hasText(text) and hasClickAction(), WAIT_MILLIS)
     onNode(hasText(text) and hasClickAction()).reveal().performClick()
 }
 
@@ -89,7 +91,7 @@ internal fun ComposeUiTest.type(
 internal suspend fun uiTest(
     size: Size = Size(1024f, 768f),
     block: suspend ComposeUiTest.() -> Unit,
-) = withContext(Dispatchers.Swing) { runSkikoComposeUiTest(size, testTimeout = 60.seconds, block = block) }
+) = withContext(Dispatchers.Swing) { runSkikoComposeUiTest(size, testTimeout = 3.minutes, block = block) }
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.pick(

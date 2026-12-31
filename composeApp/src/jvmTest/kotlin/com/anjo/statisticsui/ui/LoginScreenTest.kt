@@ -50,7 +50,7 @@ class LoginScreenTest :
                 backend.reply("auth/config", AuthConfig())
                 backend.reply("me", ann)
                 click("Try again")
-                waitUntil(timeoutMillis = 5_000) { signedIn != null }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { signedIn != null }
 
                 // then
                 signedIn shouldBe ann

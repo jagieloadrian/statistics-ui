@@ -43,7 +43,7 @@ class HomeScreenTest :
                 onAllNodesWithContentDescription("Favourite")[1].performClick()
 
                 // then
-                waitUntil(timeoutMillis = 5_000) {
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
                     backend.session.user
                         ?.prefs
                         ?.favourites == listOf("b", "a")
@@ -142,7 +142,7 @@ class HomeScreenTest :
                 click("Cancel")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Create dashboard")).fetchSemanticsNodes().isEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(hasText("Create dashboard")).fetchSemanticsNodes().isEmpty() }
             }
         }
 

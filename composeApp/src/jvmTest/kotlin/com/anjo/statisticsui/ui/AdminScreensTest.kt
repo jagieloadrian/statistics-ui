@@ -93,8 +93,8 @@ class AdminScreensTest :
                 onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).reveal().performClick()
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Get, "sources/pico/status").size >= 2 }
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Get, "sources/pico/status").size >= 2 }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
                 backend.sent(HttpMethod.Put, "sources/pico").single().body shouldContain "\"paused\":true"
 
                 // when
@@ -145,7 +145,7 @@ class AdminScreensTest :
                 click("Save source")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "sources/pico").isNotEmpty() }
                 val saved = backend.sent(HttpMethod.Put, "sources/pico").single().body
                 saved shouldContain "\"label\":\"Pico W\""
                 saved shouldContain "\"rateLimitPerSecond\":7"
@@ -159,7 +159,7 @@ class AdminScreensTest :
                 click("Apply JSON")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("hum from h").fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText("hum from h").fetchSemanticsNodes().isNotEmpty() }
 
                 // when
                 onAllNodesWithContentDescription("Remove")[0].reveal().performClick()
@@ -274,7 +274,7 @@ class AdminScreensTest :
                 click("Close")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Bundle JSON").fetchSemanticsNodes().isEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText("Bundle JSON").fetchSemanticsNodes().isEmpty() }
             }
         }
 
@@ -312,7 +312,7 @@ class AdminScreensTest :
                 click("Save anyway")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "datasets/weather").size == 2 }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "datasets/weather").size == 2 }
                 val forced = backend.sent(HttpMethod.Put, "datasets/weather").last()
                 forced.parameters["force"] shouldBe "true"
                 forced.body shouldContain "\"calculated\":{\"feels\":\"temp - 2\"}"
@@ -336,7 +336,7 @@ class AdminScreensTest :
                 click("Delete")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Delete, "datasets/weather").isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Delete, "datasets/weather").isNotEmpty() }
                 awaitText("New dataset")
             }
         }

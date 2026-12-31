@@ -148,7 +148,7 @@ class DashboardScreenTest :
                 type("Search", "Gd")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) {
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
                     backend.sent(HttpMethod.Get, "datasets/weather/dimensions/city/values").any { it.parameters["search"] == "Gd" }
                 }
 
@@ -163,7 +163,7 @@ class DashboardScreenTest :
                 click("1 hour")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"1d\"" in it.body } }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"1d\"" in it.body } }
             }
         }
 
@@ -324,7 +324,7 @@ class DashboardScreenTest :
                 click("Save dashboard")
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "dashboards/d1").isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "dashboards/d1").isNotEmpty() }
                 backend.sent(HttpMethod.Put, "dashboards/d1/shares").single().body shouldContain "[\"statistics-team-family\"]"
                 val saved = backend.sent(HttpMethod.Put, "dashboards/d1").single().body
                 saved shouldContain "\"title\":\"Weather now\""

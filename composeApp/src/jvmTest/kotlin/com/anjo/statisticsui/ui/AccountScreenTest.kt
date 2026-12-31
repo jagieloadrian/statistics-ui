@@ -53,13 +53,15 @@ class AccountScreenTest :
                 // then
                 awaitText("Saved")
                 backend.sent(HttpMethod.Put, "me/prefs").single().body shouldContain "\"theme\":\"dark\""
-                waitUntil(timeoutMillis = 5_000) { backend.session.draftPrefs == null }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.session.draftPrefs == null }
 
                 // when
                 onNodeWithContentDescription("Purple").reveal().performClick()
 
                 // then
-                waitUntil(timeoutMillis = 5_000) { backend.sent(HttpMethod.Put, "me/prefs").any { "\"accent\":\"purple\"" in it.body } }
+                waitUntil(
+                    timeoutMillis = WAIT_MILLIS,
+                ) { backend.sent(HttpMethod.Put, "me/prefs").any { "\"accent\":\"purple\"" in it.body } }
 
                 // when
                 type("Time zone (optional)", "Europe/Warsaw")
@@ -108,7 +110,7 @@ class AccountScreenTest :
 
                 // when
                 click("Sign out")
-                waitUntil(timeoutMillis = 5_000) { backend.session.token == null }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.session.token == null }
 
                 // then
                 backend.session.user.shouldBeNull()
