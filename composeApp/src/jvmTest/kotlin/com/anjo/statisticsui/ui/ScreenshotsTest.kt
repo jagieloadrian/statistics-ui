@@ -146,7 +146,7 @@ class ScreenshotsTest :
             // when and then
             shoot("charts", backend, { DashboardScreen("charts", rememberNavController()) }) {
                 awaitText("Temperature")
-                waitUntil(timeoutMillis = 5_000) {
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
                     onAllNodes(hasContentDescription("Temperature", substring = true)).fetchSemanticsNodes().size == 3
                 }
                 onAllNodes(hasContentDescription("Temperature", substring = true))[0]
@@ -186,7 +186,7 @@ class ScreenshotsTest :
 
             // when and then
             shoot("login", backend, { LoginScreen({}) }, Polish) {
-                waitUntil(timeoutMillis = 5_000) { onAllNodes(isHeading()).fetchSemanticsNodes().isNotEmpty() }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(isHeading()).fetchSemanticsNodes().isNotEmpty() }
                 awaitText("Zaloguj się przez Authentik")
             }
         }
@@ -260,7 +260,7 @@ class ScreenshotsTest :
             }
             shoot("account", backend, { AppShell("account", true, true, {}) { AccountScreen() } }) { awaitText("Appearance") }
             shoot("editor", backend, { AppShell("dashboard", true, true, {}) { DashboardScreen("charts", rememberNavController()) } }) {
-                waitUntil(timeoutMillis = 5_000) {
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
                     onAllNodes(hasText("Edit dashboard") or hasContentDescription("Edit dashboard")).fetchSemanticsNodes().isNotEmpty()
                 }
                 onNode((hasText("Edit dashboard") or hasContentDescription("Edit dashboard")) and hasClickAction()).performClick()
