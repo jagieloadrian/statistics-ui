@@ -5,6 +5,7 @@ import com.anjo.statisticsui.i18n.optionName
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
+import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.Threshold
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
@@ -83,13 +84,11 @@ internal fun Widget.sharedUnit(
     dataset: Dataset?,
 ): String? {
     val x = options.x ?: "ts"
-    val columns =
-        result
-            ?.series
-            .orEmpty()
-            .flatMap { it.columns }
-            .filter { it != x && it != "ts" }
-    return options.unit ?: columns.map { dataset.unitOf(it) }.distinct().singleOrNull()
+    val units =
+        result?.series.orEmpty().flatMap { s ->
+            s.columns.filter { it != x && it != "ts" }.map { s.dims[UNIT_DIMENSION] ?: dataset.unitOf(it) }
+        }
+    return options.unit ?: units.distinct().singleOrNull()
 }
 
 private val BUCKET_UNITS = mapOf('m' to "min", 'h' to "h", 'd' to "d")
@@ -101,6 +100,17 @@ internal fun bucketText(bucket: String): String =
             else -> if (bucket.startsWith("$")) bucket else optionName(bucket)
         }
 
+internal const val UNIT_DIMENSION = "unit"
+
+internal fun Series.labelOf(
+    column: Int,
+    measureLabel: (String) -> String,
+): String {
+    val names = dims.filterKeys { it != UNIT_DIMENSION }.values
+    val filled = columns.indices.count { c -> columns[c] != "ts" && rows.any { it[c] !is JsonNull } }
+    return (if (names.isNotEmpty() && filled == 1) names else names + measureLabel(columns[column])).joinToString(" · ")
+}
+
 internal fun statValues(
     result: QueryResult,
     labelOf: (String) -> String = { it },
@@ -109,7 +119,7 @@ internal fun statValues(
         val row = s.rows.lastOrNull() ?: return@flatMap emptyList()
         s.columns.indices
             .filter { s.columns[it] != "ts" }
-            .map { c -> (s.dims.values + labelOf(s.columns[c])).joinToString(" · ") to row[c] }
+            .map { c -> s.labelOf(c, labelOf) to row[c] }
     }
 
 internal fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()

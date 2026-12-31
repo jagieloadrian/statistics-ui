@@ -1,6 +1,7 @@
 package com.anjo.statisticsui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.Dimension
 import com.anjo.statisticsui.model.Measure
@@ -15,6 +16,7 @@ import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.WidgetOptions
 import com.anjo.statisticsui.model.platformJson
 import com.anjo.statisticsui.ui.dashboard.bucketText
+import com.anjo.statisticsui.ui.dashboard.columnWidths
 import com.anjo.statisticsui.ui.dashboard.format
 import com.anjo.statisticsui.ui.dashboard.formatValue
 import com.anjo.statisticsui.ui.dashboard.humanize
@@ -52,7 +54,7 @@ class WidgetLogicTest :
                 )
 
             // when and then
-            statValues(result) shouldBe listOf("Krakow · temp" to JsonPrimitive(2))
+            statValues(result) shouldBe listOf("Krakow" to JsonPrimitive(2))
         }
 
         test("tableDropsEmptyColumnsAndMarksNumbers") {
@@ -121,5 +123,11 @@ class WidgetLogicTest :
             platformJson.decodeFromString<SourceStatus>(platformJson.encodeToString(status)) shouldBe status
             platformJson.decodeFromString<Query>(platformJson.encodeToString(query)) shouldBe query
             platformJson.decodeFromString<WidgetOptions>(platformJson.encodeToString(options)) shouldBe options
+        }
+
+        test("longNamesGiveWayToTheValuesInANarrowTable") {
+            columnWidths(listOf(280.dp, 72.dp), listOf(false, true), 326.dp) shouldBe listOf(254.dp, 72.dp)
+            columnWidths(listOf(100.dp, 100.dp), listOf(false, true), 400.dp) shouldBe listOf(200.dp, 200.dp)
+            columnWidths(listOf(280.dp, 280.dp, 72.dp), listOf(false, false, true), 200.dp) shouldBe listOf(120.dp, 120.dp, 72.dp)
         }
     })

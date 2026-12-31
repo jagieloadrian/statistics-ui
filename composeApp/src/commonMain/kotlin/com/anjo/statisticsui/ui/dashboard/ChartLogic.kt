@@ -43,19 +43,19 @@ internal fun lineChartData(
     labelOf: (String) -> String = { it },
 ): LineChartData? {
     val raw =
-        result.series.flatMap { s ->
-            val x = s.columns.indexOf(xColumn)
-            if (x < 0) {
-                emptyList()
-            } else {
-                s.columns.indices.filter { it != x && s.columns[it] != "ts" }.map { c ->
-                    val name = (s.dims.values + s.columns[c]).joinToString(" · ")
-                    val label = (s.dims.values + labelOf(s.columns[c])).joinToString(" · ")
-                    ChartLine(name, s.columns[c], emptyList(), label) to
-                        s.rows.mapNotNull { r -> r[c].number()?.let { r[x].text() to display.convert(it) } }
+        result.series
+            .flatMap { s ->
+                val x = s.columns.indexOf(xColumn)
+                if (x < 0) {
+                    emptyList()
+                } else {
+                    s.columns.indices.filter { it != x && s.columns[it] != "ts" }.map { c ->
+                        val name = (s.dims.values + s.columns[c]).joinToString(" · ")
+                        ChartLine(name, s.columns[c], emptyList(), s.labelOf(c, labelOf), s.dims[UNIT_DIMENSION]) to
+                            s.rows.mapNotNull { r -> r[c].number()?.let { r[x].text() to display.convert(it) } }
+                    }
                 }
-            }
-        }
+            }.filter { (_, points) -> points.isNotEmpty() }
     val keys = raw.flatMap { (_, points) -> points.map { it.first } }.distinct()
     if (keys.isEmpty()) return null
     val times = keys.associateWith { Instant.parseOrNull(it)?.epochSeconds?.toDouble() }

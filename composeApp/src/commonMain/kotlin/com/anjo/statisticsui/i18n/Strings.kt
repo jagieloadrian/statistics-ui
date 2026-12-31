@@ -57,6 +57,7 @@ interface Strings {
     val identityNeeded: String
     val allPoints: String
     val widgetError: String
+    val truncated: String
     val noData: String
     val missingDefinition: String
     val homeScreen: String

@@ -45,6 +45,7 @@ object English : Strings {
     override val identityNeeded = "A pubsub source needs at least one rule, each with identity"
     override val allPoints = "All points"
     override val widgetError = "Couldn't load this widget. Try again later."
+    override val truncated = "Too much data, some of it is left out. Choose a shorter time range or a longer interval."
     override val missingDefinition = "Missing data definition"
     override val noData = "No data in range"
     override val homeScreen = "Home screen"
