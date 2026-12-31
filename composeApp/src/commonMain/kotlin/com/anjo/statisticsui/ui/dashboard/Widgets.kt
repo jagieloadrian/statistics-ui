@@ -129,6 +129,9 @@ fun Widget(
                 }
             }
         }
+        if (data?.truncated == true) {
+            Text(strings.truncated, color = MaterialTheme.colorScheme.warning, style = MaterialTheme.typography.labelMedium)
+        }
         data
             ?.bucket
             ?.takeIf { widget.type in CHART_TYPES && it !in UNBUCKETED }

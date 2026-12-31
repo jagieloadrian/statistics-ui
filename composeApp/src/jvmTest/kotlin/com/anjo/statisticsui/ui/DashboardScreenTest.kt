@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
+import com.anjo.statisticsui.i18n.English
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
@@ -112,6 +113,23 @@ class DashboardScreenTest :
                 awaitText("Every 1 h")
                 awaitText("Krakow")
                 awaitText("City")
+            }
+        }
+
+        test("cutDataIsAnnounced") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                val rows = listOf(listOf(JsonPrimitive("2026-12-30T10:00:00Z"), JsonPrimitive(1)))
+                val cut = QueryResult("1h", listOf(Series(columns = listOf("ts", "temp"), rows = rows)), truncated = true)
+                backend.reply("query", cut, HttpMethod.Post)
+
+                // when
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+
+                // then
+                awaitText(English.truncated)
             }
         }
 

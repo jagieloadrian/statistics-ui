@@ -103,6 +103,7 @@ object Polish : Strings {
     override val identityNeeded = "Źródło Pub/sub wymaga co najmniej jednej reguły, a każda reguła pola identity"
     override val allPoints = "Wszystkie punkty"
     override val widgetError = "Nie udało się wczytać widżetu. Spróbuj później."
+    override val truncated = "Za dużo danych, część pominięto. Skróć zakres czasu lub zmień rozdzielczość."
     override val missingDefinition = "Brak definicji danych"
     override val noData = "Brak danych w tym zakresie"
     override val homeScreen = "Ekran startowy"
