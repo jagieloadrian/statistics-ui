@@ -13,6 +13,7 @@ import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.Prefs
+import com.anjo.statisticsui.model.SourceStatus
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.VIEWER
 import com.anjo.statisticsui.navigation.NavGraph
@@ -21,6 +22,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.string.shouldContain
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Job
 
 @OptIn(ExperimentalTestApi::class)
 class HomeScreenTest :
@@ -48,6 +50,27 @@ class HomeScreenTest :
                         ?.prefs
                         ?.favourites == listOf("b", "a")
                 }
+            }
+        }
+
+        test("sourceStatesLoadedLastAreStillVisible") {
+            uiTest(Size(390f, 500f)) {
+                // given
+                val backend = FakeBackend()
+                val sources = Job()
+                backend.held["sources"] = sources
+                backend.session.signIn("t1", ann)
+                backend.reply("dashboards", (1..6).map { DefinitionSummary("d$it", "Board $it") })
+                backend.reply("sources", listOf(DefinitionSummary("pico")))
+                backend.reply("sources/pico/status", SourceStatus("receiving"))
+                show(backend) { HomeScreen(rememberNavController()) }
+                awaitText("Board 1")
+
+                // when
+                sources.complete()
+
+                // then
+                awaitText("Receiving: 1")
             }
         }
 
