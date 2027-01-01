@@ -1,10 +1,7 @@
 package com.anjo.statisticsui.ui
 
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
@@ -20,6 +17,7 @@ import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.Threshold
@@ -47,7 +45,7 @@ class DashboardScreenTest :
                 role = EDITOR,
                 teams = listOf("statistics-team-family", "statistics-team-work"),
             )
-        val query = Query("weather", filter = mapOf("city" to listOf("\$city")), bucket = "\$bucket")
+        val query = Query("weather", listOf(QueryMeasure("temp")), filter = mapOf("city" to listOf("\$city")), bucket = "\$bucket")
         val thresholds = listOf(Threshold(0.0, "#00FF00"), Threshold(21.0, "#FF0000"))
         val dashboard =
             Dashboard(
@@ -334,9 +332,8 @@ class DashboardScreenTest :
                 pick("Aggregation", "At maximum")
                 pick("By measure", "hum")
                 type("Alias (optional)", "peak")
-                click("Add filter")
+                click("city: \$city")
                 type("Values", "Krakow, \$city")
-                onNode(hasText("city") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).reveal().performClick()
                 type("Unit (optional)", "%")
                 type("Decimals (optional)", "1")
                 type("Min (optional)", "0")

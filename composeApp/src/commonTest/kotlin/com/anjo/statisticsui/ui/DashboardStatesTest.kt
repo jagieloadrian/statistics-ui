@@ -5,10 +5,13 @@ import com.anjo.statisticsui.api.ApiException
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
+import com.anjo.statisticsui.model.Dimension
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
+import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.User
@@ -32,8 +35,9 @@ import kotlin.time.Duration.Companion.days
 class DashboardStatesTest :
     FunSpec({
 
-        val temp = Widget(id = "temp", type = "line", query = Query("weather", filter = mapOf("city" to listOf("\$city"))))
-        val hum = Widget(id = "hum", type = "stat", query = Query("weather", bucket = "\$bucket"))
+        val measures = listOf(QueryMeasure("temp"))
+        val temp = Widget(id = "temp", type = "line", query = Query("weather", measures, filter = mapOf("city" to listOf("\$city"))))
+        val hum = Widget(id = "hum", type = "stat", query = Query("weather", measures, bucket = "\$bucket"))
         val dashboard =
             Dashboard(
                 id = "d1",
@@ -143,6 +147,22 @@ class DashboardStatesTest :
             state.dashboard?.variables?.size shouldBe 1
         }
 
+        test("changedVariableForgetsItsOldValue") {
+            // given
+            val backend = FakeBackend()
+            backend.weather()
+            backend.reply("datasets/weather/dimensions/country/values", listOf(DimensionValue("Poland", "2026-01-01", "2026-02-01", 3)))
+            backend.ok("dashboards/d1", HttpMethod.Put)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
+            state.load()
+
+            // when
+            state.save(dashboard.copy(variables = listOf(Variable("city", "dimension", dataset = "weather", dimension = "country"))))
+
+            // then
+            state.values shouldBe mapOf("city" to listOf("Poland"))
+        }
+
         test("deletingTheHomeDashboardClearsThePreference") {
             // given
             val backend = FakeBackend()
@@ -201,6 +221,25 @@ class DashboardStatesTest :
             state.datasets.keys shouldBe setOf("weather")
             state.error shouldBe "No reply for datasets/gone"
             state.referencedDatasets shouldBe setOf("weather")
+        }
+
+        test("newWidgetStartsWithAMeasureAndFollowsTheVariable") {
+            // given
+            val backend = FakeBackend()
+            val weather = Dataset(id = "weather", measures = listOf(Measure("temp")), dimensions = listOf(Dimension("city")))
+            backend.reply("datasets", listOf(DefinitionSummary("weather")))
+            backend.json("dashboards/d1/shares", """{"groups":[]}""")
+            backend.reply("datasets/weather", weather)
+            val state = DashboardEditorState(dashboard.copy(widgets = emptyList()), emptyList(), backend.api, stateScope())
+            state.load()
+
+            // when
+            state.addWidget()
+
+            // then
+            state.dashboard.widgets
+                .single()
+                .query shouldBe Query("weather", measures, filter = mapOf("city" to listOf("\$city")), groupBy = listOf("city"))
         }
 
         test("editorEditsWidgets") {

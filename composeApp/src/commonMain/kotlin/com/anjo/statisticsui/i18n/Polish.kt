@@ -159,6 +159,7 @@ object Polish : Strings {
     override val filter = "Filtr"
     override val addFilter = "Dodaj filtr"
     override val values = "Wartości"
+    override val fromList = "Z listy"
     override val valuesHelp = "Po przecinku, mogą zawierać \$zmienną"
     override val groupBy = "Grupuj według"
     override val xAxis = "Oś X"
@@ -285,6 +286,8 @@ object Polish : Strings {
     override fun colorIs(color: String) = "Kolor: $color"
 
     override fun deleteDashboardQuestion(title: String) = "Usunąć dashboard $title?"
+
+    override fun widgetWithoutMeasure(title: String) = "Widżet $title musi mieć co najmniej jedną miarę"
 
     override fun deleted(name: String) = "Usunięto: $name"
 

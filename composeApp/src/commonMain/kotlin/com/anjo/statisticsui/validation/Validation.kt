@@ -8,6 +8,7 @@ import com.anjo.statisticsui.model.PUBSUB_CHANNEL
 import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.Variable
+import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.platformJson
 import kotlinx.serialization.SerializationException
 
@@ -87,8 +88,15 @@ fun dashboardErrors(dashboard: Dashboard): FieldErrors =
                 dashboard.refreshSeconds.let { it != null && it < MIN_REFRESH_SECONDS }
             },
         "variables" to variablesError(dashboard.variables),
-        "widgets" to strings.uniqueWidgets.takeIf { dashboard.widgets.distinctBy { it.id }.size != dashboard.widgets.size },
+        "widgets" to widgetsError(dashboard.widgets),
     )
+
+private fun widgetsError(widgets: List<Widget>): String? =
+    if (widgets.distinctBy { it.id }.size != widgets.size) {
+        strings.uniqueWidgets
+    } else {
+        widgets.firstOrNull { it.query.measures.isEmpty() }?.let { strings.widgetWithoutMeasure(it.title.ifBlank { it.id }) }
+    }
 
 private fun variablesError(variables: List<Variable>): String? =
     when {

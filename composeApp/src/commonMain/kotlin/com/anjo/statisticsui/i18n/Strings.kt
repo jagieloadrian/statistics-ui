@@ -113,6 +113,7 @@ interface Strings {
     val filter: String
     val addFilter: String
     val values: String
+    val fromList: String
     val valuesHelp: String
     val groupBy: String
     val xAxis: String
@@ -239,6 +240,8 @@ interface Strings {
     fun colorIs(color: String): String
 
     fun deleteDashboardQuestion(title: String): String
+
+    fun widgetWithoutMeasure(title: String): String
 
     fun deleted(name: String): String
 

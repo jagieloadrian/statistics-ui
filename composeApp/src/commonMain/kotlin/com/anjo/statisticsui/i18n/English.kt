@@ -101,6 +101,7 @@ object English : Strings {
     override val filter = "Filter"
     override val addFilter = "Add filter"
     override val values = "Values"
+    override val fromList = "From the list"
     override val valuesHelp = "Comma-separated, can include \$variable"
     override val groupBy = "Group by"
     override val xAxis = "X axis"
@@ -227,6 +228,8 @@ object English : Strings {
     override fun colorIs(color: String) = "Color: $color"
 
     override fun deleteDashboardQuestion(title: String) = "Delete dashboard $title?"
+
+    override fun widgetWithoutMeasure(title: String) = "Widget $title needs at least one measure"
 
     override fun deleted(name: String) = "Deleted $name"
 

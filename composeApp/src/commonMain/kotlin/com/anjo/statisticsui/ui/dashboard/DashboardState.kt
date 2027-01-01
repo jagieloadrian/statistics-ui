@@ -14,7 +14,6 @@ import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.Kind
-import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.Variable
@@ -54,9 +53,9 @@ class DashboardState(
     var confirmingDelete by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
+    val results = mutableStateMapOf<String, Result<QueryResult>>()
     var shownRange by mutableStateOf<TimeRange?>(null)
         private set
-    val results = mutableStateMapOf<String, Result<QueryResult>>()
     val datasets = mutableStateMapOf<String, Dataset>()
     var stale by mutableStateOf(false)
         private set
@@ -84,8 +83,8 @@ class DashboardState(
                 current.widgets.forEach { widget ->
                     launch { results[widget.id] = runSuspendCatching { api.query(resolve(widget.query, values, timeRange)) } }
                 }
-            shownRange = timeRange
             }
+            shownRange = timeRange
             stale = false
             delay((current.refreshSeconds ?: break).seconds)
         }
@@ -100,7 +99,8 @@ class DashboardState(
 
     suspend fun save(saved: Dashboard) {
         api.putDashboard(saved)
-        val stillDeclared = values.filterKeys { name -> saved.variables.any { it.name == name } }
+        val unchanged = saved.variables.intersect(dashboard?.variables.orEmpty().toSet()).map { it.name }
+        val stillDeclared = values.filterKeys { it in unchanged }
         values = initialValues(saved, api) + stillDeclared
         dashboard = saved
         editing = false
@@ -154,7 +154,10 @@ class DashboardEditorState(
 
     suspend fun load() =
         reporting({ error = it }) {
-            launch { datasetIds = api.list(Kind.DATASETS).map { it.id } }
+            launch {
+                datasetIds = api.list(Kind.DATASETS).map { it.id }
+                loadDatasets(datasetIds.toSet())
+            }
             savedShares = api.shares(dashboard.id).toSet()
             shared = savedShares
             teams = teams + shared
@@ -203,7 +206,9 @@ class DashboardEditorState(
     fun addWidget() {
         val widgets = dashboard.widgets
         val id = generateSequence(1) { it + 1 }.map { "w$it" }.first { id -> widgets.none { it.id == id } }
-        setWidgets(widgets + Widget(id = id, type = "line", w = 12, h = 4, query = Query(dataset = datasetIds.firstOrNull().orEmpty())))
+        val datasetId = dashboard.variables.firstNotNullOfOrNull { it.dataset } ?: datasetIds.firstOrNull().orEmpty()
+        val query = defaultQuery(datasetId, datasets[datasetId], dashboard.variables)
+        setWidgets(widgets + Widget(id = id, type = "line", w = 12, h = 4, query = query))
         expandedWidget = widgets.size
     }
 
