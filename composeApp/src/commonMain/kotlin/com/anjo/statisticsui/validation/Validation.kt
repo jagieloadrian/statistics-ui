@@ -7,6 +7,7 @@ import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.PUBSUB_CHANNEL
 import com.anjo.statisticsui.model.Rule
 import com.anjo.statisticsui.model.Source
+import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.platformJson
 import kotlinx.serialization.SerializationException
 
@@ -85,9 +86,18 @@ fun dashboardErrors(dashboard: Dashboard): FieldErrors =
             strings.emptyOrAtLeast(MIN_REFRESH_SECONDS).takeIf {
                 dashboard.refreshSeconds.let { it != null && it < MIN_REFRESH_SECONDS }
             },
-        "variables" to strings.oneTimeRange.takeIf { dashboard.variables.count { it.type == "timeRange" } > 1 },
+        "variables" to variablesError(dashboard.variables),
         "widgets" to strings.uniqueWidgets.takeIf { dashboard.widgets.distinctBy { it.id }.size != dashboard.widgets.size },
     )
+
+private fun variablesError(variables: List<Variable>): String? =
+    when {
+        variables.count { it.type == "timeRange" } > 1 -> strings.oneTimeRange
+        variables.any { it.type == "dimension" && it.isIncomplete() } -> strings.incompleteFilter
+        else -> null
+    }
+
+private fun Variable.isIncomplete() = name.isBlank() || dataset.isNullOrBlank() || dimension.isNullOrBlank()
 
 private fun namesError(names: List<String>): String? {
     val invalid = names.firstOrNull { !NAME.matches(it) }

@@ -88,6 +88,16 @@ class ValidationTest :
             sourceErrors(pubsub.copy(channel = Channel("push")), "50", "[]", emptyList()).shouldBeEmpty()
         }
 
+        test("dimensionVariableNeedsNameDatasetAndDimension") {
+            // given
+            val complete = Variable("sensor", "dimension", dataset = "weather", dimension = "city")
+            val incomplete = listOf(complete.copy(name = ""), complete.copy(dataset = null), complete.copy(dimension = null))
+
+            // when and then
+            dashboardErrors(Dashboard(id = "home", variables = listOf(complete))).shouldBeEmpty()
+            incomplete.forEach { dashboardErrors(Dashboard(id = "home", variables = listOf(it))).keys shouldBe setOf("variables") }
+        }
+
         test("dashboardRefreshVariablesAndWidgets") {
             // given
             val widget = Widget(id = "w1", type = "line", query = Query(dataset = "weather"))

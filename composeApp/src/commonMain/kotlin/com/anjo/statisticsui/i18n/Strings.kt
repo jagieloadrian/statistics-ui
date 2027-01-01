@@ -53,6 +53,7 @@ interface Strings {
     val wholeNumberOrEmpty: String
     val wholeNumber: String
     val oneTimeRange: String
+    val incompleteFilter: String
     val uniqueWidgets: String
     val identityNeeded: String
     val allPoints: String

@@ -99,6 +99,7 @@ object Polish : Strings {
     override val wholeNumberOrEmpty = "Liczba całkowita większa od 0 albo puste pole"
     override val wholeNumber = "Liczba całkowita większa od 0"
     override val oneTimeRange = "Najwyżej jedna zmienna typu „Zakres czasu”"
+    override val incompleteFilter = "Zmienna typu „Wymiar” musi mieć nazwę, zbiór danych i wymiar"
     override val uniqueWidgets = "Id widżetów muszą być różne"
     override val identityNeeded = "Źródło Pub/sub wymaga co najmniej jednej reguły, a każda reguła pola identity"
     override val allPoints = "Wszystkie punkty"

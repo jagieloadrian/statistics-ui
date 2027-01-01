@@ -41,6 +41,7 @@ object English : Strings {
     override val wholeNumberOrEmpty = "A whole number above 0, or empty"
     override val wholeNumber = "A whole number above 0"
     override val oneTimeRange = "At most one timeRange variable"
+    override val incompleteFilter = "A dimension variable needs a name, a dataset and a dimension"
     override val uniqueWidgets = "Widget ids must be unique"
     override val identityNeeded = "A pubsub source needs at least one rule, each with identity"
     override val allPoints = "All points"
