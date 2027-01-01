@@ -54,6 +54,8 @@ class DashboardState(
     var confirmingDelete by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
+    var shownRange by mutableStateOf<TimeRange?>(null)
+        private set
     val results = mutableStateMapOf<String, Result<QueryResult>>()
     val datasets = mutableStateMapOf<String, Dataset>()
     var stale by mutableStateOf(false)
@@ -82,6 +84,7 @@ class DashboardState(
                 current.widgets.forEach { widget ->
                     launch { results[widget.id] = runSuspendCatching { api.query(resolve(widget.query, values, timeRange)) } }
                 }
+            shownRange = timeRange
             }
             stale = false
             delay((current.refreshSeconds ?: break).seconds)

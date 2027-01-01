@@ -5,6 +5,7 @@ import com.anjo.statisticsui.model.ChartLine
 import com.anjo.statisticsui.model.ChartPoint
 import com.anjo.statisticsui.model.LineChartData
 import com.anjo.statisticsui.model.QueryResult
+import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.XAxisKind
 import kotlinx.datetime.TimeZone
@@ -182,5 +183,15 @@ internal fun LineChartData.xLabel(
         XAxisKind.NUMBER -> formatNumber(x)
         XAxisKind.TEXT -> texts[x.toInt()]
     }
+
+internal fun LineChartData.xRange(
+    range: TimeRange?,
+    margin: Double = 0.0,
+): ClosedFloatingPointRange<Double> {
+    val first = xs.first() - margin
+    val last = xs.last() + margin
+    if (kind != XAxisKind.TIME || range == null) return first..last
+    return minOf(first, range.from.epochSeconds.toDouble())..maxOf(last, range.to.epochSeconds.toDouble())
+}
 
 internal fun LineChartData.nearest(x: Double): Double = xs.minBy { abs(it - x) }

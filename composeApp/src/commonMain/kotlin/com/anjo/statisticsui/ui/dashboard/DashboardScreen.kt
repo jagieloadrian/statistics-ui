@@ -178,7 +178,13 @@ private fun WidgetCard(
                 modifier = Modifier.padding(bottom = SPACE_8).semantics { heading() },
             )
             val freshness = if (state.stale && widget.id in state.results) STALE_ALPHA else 1f
-            Widget(widget, state.results[widget.id], state.datasets[widget.query.dataset], Modifier.weight(1f).alpha(freshness))
+            Widget(
+                widget,
+                state.results[widget.id],
+                state.datasets[widget.query.dataset],
+                Modifier.weight(1f).alpha(freshness),
+                state.shownRange,
+            )
         }
     }
 }

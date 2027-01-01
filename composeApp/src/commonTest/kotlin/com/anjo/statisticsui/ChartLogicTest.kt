@@ -5,6 +5,7 @@ import com.anjo.statisticsui.model.ChartPoint
 import com.anjo.statisticsui.model.LineChartData
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
+import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.XAxisKind
 import com.anjo.statisticsui.ui.dashboard.lineChartData
 import com.anjo.statisticsui.ui.dashboard.nearest
@@ -14,6 +15,7 @@ import com.anjo.statisticsui.ui.dashboard.textTicks
 import com.anjo.statisticsui.ui.dashboard.timeTicks
 import com.anjo.statisticsui.ui.dashboard.valueRange
 import com.anjo.statisticsui.ui.dashboard.xLabel
+import com.anjo.statisticsui.ui.dashboard.xRange
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -87,6 +89,17 @@ class ChartLogicTest :
             // then
             ticks.map { it.label } shouldBe listOf("10-25", "06:00", "12:00", "18:00", "10-26")
             ticks[1].at shouldBe at("2026-10-25T05:00:00Z")
+        }
+
+        test("timeAxisCoversTheWholeChosenRange") {
+            // given
+            val range = TimeRange(Instant.parse("2026-10-24T00:00:00Z"), Instant.parse("2026-10-25T00:00:00Z"))
+            val rows = listOf("2026-10-24T10:00:00Z", "2026-10-24T11:00:00Z").map { listOf(JsonPrimitive(it), JsonPrimitive(1)) }
+            val chart = lineChartData(QueryResult(series = listOf(Series(columns = listOf("ts", "t"), rows = rows)))).shouldNotBeNull()
+
+            // when and then
+            chart.xRange(range) shouldBe at("2026-10-24T00:00:00Z")..at("2026-10-25T00:00:00Z")
+            chart.xRange(null) shouldBe at("2026-10-24T10:00:00Z")..at("2026-10-24T11:00:00Z")
         }
 
         test("textAxisKeepsItsNames") {

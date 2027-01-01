@@ -36,6 +36,7 @@ import com.anjo.statisticsui.api.ApiException
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.QueryResult
+import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
@@ -65,6 +66,7 @@ fun Widget(
     result: Result<QueryResult>?,
     dataset: Dataset?,
     modifier: Modifier = Modifier,
+    range: TimeRange? = null,
 ) {
     val data = result?.getOrNull()
     val zone = displayZone()
@@ -108,7 +110,7 @@ fun Widget(
                     if (chart == null) {
                         Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        SeriesChart(chart, widget, zone, display) { display.unit ?: it.unit ?: dataset.unitOf(it.column) }
+                        SeriesChart(chart, widget, zone, display, range) { display.unit ?: it.unit ?: dataset.unitOf(it.column) }
                     }
                 }
 

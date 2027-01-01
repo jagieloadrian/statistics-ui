@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.ChartLine
 import com.anjo.statisticsui.model.LineChartData
+import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
@@ -72,6 +73,7 @@ private const val MAX_TOOLTIP_ROWS = 8
 private const val MAX_CURRENT_VALUES = 4
 private const val MIN_ROWS_FOR_VALUES = 3
 private const val WIDEST_TIME_LABEL = "00-00"
+private const val USUAL_VALUE_LABEL = "0000"
 private val LINE_WIDTH = 2.dp
 private val DOT_RADIUS = 3.dp
 private val CURSOR_DOT_RADIUS = 5.dp
@@ -98,6 +100,7 @@ internal fun SeriesChart(
     widget: Widget,
     zone: TimeZone,
     display: UnitDisplay,
+    range: TimeRange?,
     unitOf: (ChartLine) -> String?,
 ) {
     val options = widget.options
@@ -110,7 +113,7 @@ internal fun SeriesChart(
     Column(Modifier.fillMaxSize()) {
         if (current) CurrentValues(chart, colors, options, unitOf)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            PlotArea(chart, widget, colors, zone, display, maxWidth, maxHeight)
+            PlotArea(chart, widget, colors, zone, display, range, maxWidth, maxHeight)
         }
         if (current) return@Column
         FlowRow(
@@ -158,6 +161,7 @@ private fun PlotArea(
     colors: List<Color>,
     zone: TimeZone,
     display: UnitDisplay,
+    range: TimeRange?,
     width: Dp,
     height: Dp,
 ) {
@@ -181,19 +185,20 @@ private fun PlotArea(
     val yTicks = remember(yRange, labelStyle) { numberTicks(yRange).map { it.at to measurer.measure(it.label, labelStyle) } }
     val spacing = remember(chart) { typicalSpacing(chart.xs) ?: 1.0 }
     val plot =
-        remember(chart, yRange, yTicks, width, height, density) {
+        remember(chart, yRange, yTicks, range, width, height, density) {
             with(density) {
                 val gutter = SPACE_8.toPx()
                 val label = yTicks.firstOrNull()?.second?.size
                 val halfBar = if (bars) spacing / 2 else 0.0
+                val labels = yTicks.map { it.second } + measurer.measure(USUAL_VALUE_LABEL, labelStyle)
                 Plot(
                     Rect(
-                        left = (yTicks.maxOfOrNull { it.second.size.width } ?: 0) + gutter,
+                        left = labels.maxOf { it.size.width } + gutter,
                         top = (label?.height ?: 0) / 2f,
                         right = width.toPx() - gutter,
                         bottom = height.toPx() - (label?.height ?: 0) - gutter,
                     ),
-                    (chart.xs.first() - halfBar)..(chart.xs.last() + halfBar),
+                    chart.xRange(range, halfBar),
                     yRange,
                 )
             }
