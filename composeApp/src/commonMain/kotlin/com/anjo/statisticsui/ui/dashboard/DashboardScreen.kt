@@ -22,12 +22,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavHostController
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
@@ -147,10 +152,19 @@ private fun DashboardView(
     ) {
         val compact = isCompact()
         val rows = if (compact) dashboard.widgets.map(::listOf) else layoutRows(dashboard.widgets)
+        var resizing by remember { mutableStateOf<String?>(null) }
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            val raised = if (row.any { it.id == resizing }) 1f else 0f
+            Row(Modifier.fillMaxWidth().zIndex(raised), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
                 row.forEach { widget ->
-                    WidgetCard(widget, state, Modifier.weight(if (compact) 1f else widget.span().toFloat()))
+                    ResizableBox(
+                        size = widget.size(),
+                        columnsResizable = !compact,
+                        rowHeight = ROW_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f),
+                        onDragging = { resizing = widget.id.takeIf { _ -> it } },
+                        onResize = { state.resize(widget.id, it) },
+                        modifier = Modifier.weight(if (compact) 1f else widget.span().toFloat()),
+                    ) { WidgetCard(widget, state) }
                 }
                 val free = if (compact) 0 else COLUMNS - row.sumOf { it.span() }
                 if (free > 0) Spacer(Modifier.weight(free.toFloat()))
@@ -163,12 +177,11 @@ private fun DashboardView(
 private fun WidgetCard(
     widget: Widget,
     state: DashboardState,
-    modifier: Modifier,
 ) {
     Card(
         colors = cardColors(),
         shape = MaterialTheme.shapes.large,
-        modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1) * LocalDensity.current.fontScale.coerceAtLeast(1f)),
+        modifier = Modifier.fillMaxSize(),
     ) {
         Column(Modifier.fillMaxSize().padding(SPACE_16)) {
             Text(

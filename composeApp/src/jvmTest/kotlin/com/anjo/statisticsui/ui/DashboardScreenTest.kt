@@ -1,11 +1,15 @@
 package com.anjo.statisticsui.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.dragAndDrop
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.i18n.English
@@ -212,6 +216,33 @@ class DashboardScreenTest :
 
                 // then
                 onAllNodes(hasText("Edit dashboard")).fetchSemanticsNodes().size shouldBe 0
+            }
+        }
+
+        test("draggingTheCornerResizesAndSaves") {
+            listOf(true, false).forEach { canEdit ->
+                uiTest(Size(1400f, 1000f)) {
+                    // given
+                    val backend = FakeBackend()
+                    backend.weather()
+                    backend.reply("dashboards/d1", dashboard.copy(widgets = dashboard.widgets.take(1), canEdit = canEdit))
+                    backend.ok("dashboards/d1", HttpMethod.Put)
+                    show(backend) { DashboardScreen("d1", rememberNavController()) }
+                    awaitText("Temp in Krakow")
+                    val handle = onNodeWithContentDescription(English.resize)
+                    val before = handle.fetchSemanticsNode().positionInRoot
+
+                    // when
+                    handle.performMouseInput { dragAndDrop(center, center + Offset(-650f, 200f)) }
+
+                    // then
+                    waitUntil(timeoutMillis = WAIT_MILLIS) { handle.fetchSemanticsNode().positionInRoot.y > before.y + 150f }
+                    (handle.fetchSemanticsNode().positionInRoot.x < before.x - 500f) shouldBe true
+                    waitForIdle()
+                    val saved = backend.sent(HttpMethod.Put, "dashboards/d1").map { it.body }
+                    saved.size shouldBe if (canEdit) 1 else 0
+                    saved.forEach { it shouldContain "\"w\":6,\"h\":5" }
+                }
             }
         }
 

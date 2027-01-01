@@ -107,6 +107,17 @@ class DashboardState(
         loadLabels(saved)
     }
 
+    fun resize(
+        widgetId: String,
+        size: WidgetSize,
+    ) {
+        val current = dashboard ?: return
+        val widgets = current.widgets.map { if (it.id == widgetId) it.copy(w = size.columns, h = size.rows) else it }
+        val resized = current.copy(widgets = widgets)
+        dashboard = resized
+        if (resized.canEdit) scope.attempt({ error = it }) { api.putDashboard(resized) }
+    }
+
     fun delete(onDeleted: () -> Unit) {
         confirmingDelete = false
         scope.attempt({ error = it }) {

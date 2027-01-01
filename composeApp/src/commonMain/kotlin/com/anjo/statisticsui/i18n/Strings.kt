@@ -154,6 +154,7 @@ interface Strings {
     val retention: String
     val retentionHelp: String
     val saveDataset: String
+    val resize: String
     val deleteDashboard: String
     val deleteDashboardHelp: String
     val deleteDataset: String

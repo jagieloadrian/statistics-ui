@@ -200,6 +200,7 @@ object Polish : Strings {
     override val retention = "Ile dni przechowywać"
     override val retentionHelp = "Puste pole oznacza przechowywanie bez końca"
     override val saveDataset = "Zapisz zbiór danych"
+    override val resize = "Przeciągnij, aby zmienić rozmiar"
     override val deleteDashboard = "Usuń dashboard"
     override val deleteDashboardHelp = "Pomiary zostaną. Dashboardu nie da się przywrócić."
     override val deleteDataset = "Usuń zbiór danych"
