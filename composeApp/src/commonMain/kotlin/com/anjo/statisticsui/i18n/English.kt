@@ -142,6 +142,8 @@ object English : Strings {
     override val retention = "Retention in days"
     override val retentionHelp = "Leave empty to keep records forever"
     override val saveDataset = "Save dataset"
+    override val move = "Drag to move"
+    override val showWholeRange = "Show the whole range"
     override val resize = "Drag to resize"
     override val deleteDashboard = "Delete dashboard"
     override val deleteDashboardHelp = "The measurements stay. The dashboard cannot be restored."

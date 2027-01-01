@@ -19,11 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -33,34 +37,89 @@ import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.ui.theme.SPACE_12
 import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Drag_indicator
 import com.composables.icons.materialsymbols.rounded.Resize
 
 private val HANDLE_SIZE = 40.dp
 private val OUTLINE_WIDTH = 2.dp
+private const val MOVING_ALPHA = 0.7f
+
+internal class TileDrag {
+    private val bounds = mutableMapOf<String, Rect>()
+    private var grip = Offset.Zero
+    var active by mutableStateOf<String?>(null)
+    var target by mutableStateOf<String?>(null)
+        private set
+    var offset by mutableStateOf(Offset.Zero)
+        private set
+
+    fun place(
+        id: String,
+        area: Rect,
+    ) {
+        bounds[id] = area
+    }
+
+    fun start(
+        id: String,
+        fromTopRight: Offset,
+    ) {
+        active = id
+        grip = fromTopRight
+        offset = Offset.Zero
+        target = null
+    }
+
+    fun move(
+        id: String,
+        amount: Offset,
+    ) {
+        offset += amount
+        val pointer = bounds[id]?.topRight?.plus(grip + offset) ?: return
+        target = bounds.entries.firstOrNull { (other, area) -> other != id && area.contains(pointer) }?.key
+    }
+
+    fun finish(): String? {
+        val dropped = target
+        active = null
+        target = null
+        offset = Offset.Zero
+        return dropped
+    }
+}
 
 @Composable
-internal fun ResizableBox(
+internal fun Tile(
+    id: String,
     size: WidgetSize,
+    drag: TileDrag,
     columnsResizable: Boolean,
     rowHeight: Dp,
-    onDragging: (Boolean) -> Unit,
     onResize: (WidgetSize) -> Unit,
+    onMove: (String) -> Unit,
     modifier: Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var pixels by remember { mutableStateOf(IntSize.Zero) }
     var target by remember { mutableStateOf<WidgetSize?>(null) }
     val resize by rememberUpdatedState(onResize)
-    val dragging by rememberUpdatedState(onDragging)
+    val move by rememberUpdatedState(onMove)
+    val moving = drag.active == id && target == null
     val outline = MaterialTheme.colorScheme.primary
     Box(
         modifier
             .height(rowHeight * size.rows)
-            .zIndex(if (target == null) 0f else 1f)
-            .onSizeChanged { pixels = it }
+            .zIndex(if (drag.active == id) 1f else 0f)
+            .onGloballyPositioned { if (drag.active == null) drag.place(id, it.boundsInRoot()) }
+            .graphicsLayer {
+                translationX = if (moving) drag.offset.x else 0f
+                translationY = if (moving) drag.offset.y else 0f
+                alpha = if (moving) MOVING_ALPHA else 1f
+            }.onSizeChanged { pixels = it }
             .drawWithContent {
                 drawContent()
-                target?.let {
+                val shown = target ?: size.takeIf { drag.target == id }
+                shown?.let {
                     val gap = SPACE_16.toPx()
                     drawRoundRect(
                         outline,
@@ -72,6 +131,26 @@ internal fun ResizableBox(
             },
     ) {
         content()
+        Icon(
+            MaterialSymbols.Rounded.Drag_indicator,
+            contentDescription = strings.move,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(HANDLE_SIZE)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .pointerInput(id) {
+                        detectDragGestures(
+                            onDragStart = { drag.start(id, it - Offset(this.size.width.toFloat(), 0f)) },
+                            onDragEnd = { drag.finish()?.let { move(it) } },
+                            onDragCancel = { drag.finish() },
+                        ) { change, amount ->
+                            change.consume()
+                            drag.move(id, amount)
+                        }
+                    }.padding(SPACE_12),
+        )
         Icon(
             MaterialSymbols.Rounded.Resize,
             contentDescription = strings.resize,
@@ -86,13 +165,13 @@ internal fun ResizableBox(
 
                         fun finish() {
                             target = null
-                            dragging(false)
+                            drag.active = null
                         }
                         detectDragGestures(
                             onDragStart = {
                                 dragged = Offset.Zero
                                 target = size
-                                dragging(true)
+                                drag.active = id
                             },
                             onDragEnd = {
                                 val chosen = target

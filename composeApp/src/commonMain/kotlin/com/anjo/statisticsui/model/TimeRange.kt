@@ -6,6 +6,11 @@ import kotlin.time.Instant
 
 typealias VariableValue = List<String>
 
+data class WidgetView(
+    val zoom: TimeRange? = null,
+    val bucket: String? = null,
+)
+
 data class TimeRange(
     val from: Instant,
     val to: Instant,

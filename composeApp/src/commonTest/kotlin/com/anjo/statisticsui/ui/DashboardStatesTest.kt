@@ -14,9 +14,11 @@ import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
+import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
+import com.anjo.statisticsui.model.WidgetView
 import com.anjo.statisticsui.settle
 import com.anjo.statisticsui.stateScope
 import com.anjo.statisticsui.ui.dashboard.DashboardEditorState
@@ -31,6 +33,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 class DashboardStatesTest :
     FunSpec({
@@ -145,6 +148,34 @@ class DashboardStatesTest :
             state.editing shouldBe false
             state.values shouldBe mapOf("city" to listOf("Gdansk"))
             state.dashboard?.variables?.size shouldBe 1
+        }
+
+        test("zoomAndResolutionConcernOneWidgetUntilTheRangeChanges") {
+            // given
+            val backend = FakeBackend()
+            backend.weather()
+            backend.reply("query", result, HttpMethod.Post)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            state.load()
+            val zoom = TimeRange(Instant.parse("2026-12-31T10:00:00Z"), Instant.parse("2026-12-31T11:00:00Z"))
+
+            // when
+            state.look(temp, WidgetView(zoom, "1m"))
+            scope.settle()
+
+            // then
+            val zoomed = backend.sent(HttpMethod.Post, "query").single().body
+            zoomed shouldContain "\"from\":\"2026-12-31T10:00:00Z\",\"to\":\"2026-12-31T11:00:00Z\",\"bucket\":\"1m\""
+            state.viewOf("hum") shouldBe WidgetView()
+
+            // when
+            state.showLast(7.days)
+            scope.settle()
+
+            // then
+            state.viewOf("temp") shouldBe WidgetView(bucket = "1m")
+            backend.sent(HttpMethod.Post, "query").size shouldBe 2
         }
 
         test("changedVariableForgetsItsOldValue") {

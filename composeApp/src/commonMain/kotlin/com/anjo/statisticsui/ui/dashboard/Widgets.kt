@@ -1,6 +1,7 @@
 package com.anjo.statisticsui.ui.dashboard
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,17 +17,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,10 +47,12 @@ import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.UnitDisplay
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.model.WidgetOptions
+import com.anjo.statisticsui.model.WidgetView
 import com.anjo.statisticsui.model.unitDisplay
 import com.anjo.statisticsui.ui.common.ErrorText
 import com.anjo.statisticsui.ui.common.LocalPrefs
 import com.anjo.statisticsui.ui.common.Skeleton
+import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_4
 import com.anjo.statisticsui.ui.theme.SPACE_8
@@ -67,6 +76,8 @@ fun Widget(
     dataset: Dataset?,
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
+    view: WidgetView = WidgetView(),
+    onView: (WidgetView) -> Unit = {},
 ) {
     val data = result?.getOrNull()
     val zone = displayZone()
@@ -110,7 +121,9 @@ fun Widget(
                     if (chart == null) {
                         Text(strings.noData, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        SeriesChart(chart, widget, zone, display, range) { display.unit ?: it.unit ?: dataset.unitOf(it.column) }
+                        SeriesChart(chart, widget, zone, display, view.zoom ?: range, { onView(view.copy(zoom = it)) }) {
+                            display.unit ?: it.unit ?: dataset.unitOf(it.column)
+                        }
                     }
                 }
 
@@ -134,17 +147,49 @@ fun Widget(
         if (data?.truncated == true) {
             Text(strings.truncated, color = MaterialTheme.colorScheme.warning, style = MaterialTheme.typography.labelMedium)
         }
-        data
-            ?.bucket
-            ?.takeIf { widget.type in CHART_TYPES && it !in UNBUCKETED }
-            ?.let {
-                Text(
-                    strings.every(bucketText(it)),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+        if (widget.type in CHART_TYPES && widget.query.bucket != "none") ChartView(data?.bucket.orEmpty(), view, onView)
     }
+}
+
+@Composable
+private fun ChartView(
+    bucket: String,
+    view: WidgetView,
+    onView: (WidgetView) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
+        Box {
+            val current = if (bucket in UNBUCKETED) bucketText("raw") else strings.every(bucketText(bucket))
+            ChartAction(current, strings.resolution) { open = true }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                (BUCKETS - "none").forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(bucketText(option)) },
+                        onClick = {
+                            open = false
+                            onView(view.copy(bucket = option))
+                        },
+                    )
+                }
+            }
+        }
+        if (view.zoom != null) ChartAction(strings.showWholeRange) { onView(view.copy(zoom = null)) }
+    }
+}
+
+@Composable
+private fun ChartAction(
+    text: String,
+    label: String? = null,
+    onClick: () -> Unit,
+) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(vertical = SPACE_4),
+    )
 }
 
 @Composable

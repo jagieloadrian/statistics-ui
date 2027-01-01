@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ private val LINE_WIDTH = 2.dp
 private val DOT_RADIUS = 3.dp
 private val CURSOR_DOT_RADIUS = 5.dp
 private val LEGEND_DOT = 8.dp
+private val MIN_SELECTION = 8.dp
 private val LEGEND_MAX_HEIGHT = 48.dp
 
 private class Plot(
@@ -101,6 +103,7 @@ internal fun SeriesChart(
     zone: TimeZone,
     display: UnitDisplay,
     range: TimeRange?,
+    onZoom: (TimeRange) -> Unit,
     unitOf: (ChartLine) -> String?,
 ) {
     val options = widget.options
@@ -113,7 +116,7 @@ internal fun SeriesChart(
     Column(Modifier.fillMaxSize()) {
         if (current) CurrentValues(chart, colors, options, unitOf)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            PlotArea(chart, widget, colors, zone, display, range, maxWidth, maxHeight)
+            PlotArea(chart, widget, colors, zone, display, range, onZoom, maxWidth, maxHeight)
         }
         if (current) return@Column
         FlowRow(
@@ -162,6 +165,7 @@ private fun PlotArea(
     zone: TimeZone,
     display: UnitDisplay,
     range: TimeRange?,
+    onZoom: (TimeRange) -> Unit,
     width: Dp,
     height: Dp,
 ) {
@@ -172,6 +176,8 @@ private fun PlotArea(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     var cursor by remember(chart) { mutableStateOf<Double?>(null) }
+    var selection by remember(chart) { mutableStateOf<Pair<Float, Float>?>(null) }
+    val zoom by rememberUpdatedState(onZoom)
 
     val yRange =
         remember(chart, options, bars) {
@@ -237,6 +243,24 @@ private fun PlotArea(
                         val pointer = event.changes.first()
                         val touch = pointer.type == PointerType.Touch
                         val under = chart.nearest(plot.valueAt(pointer.position.x))
+                        val at = pointer.position.x.coerceIn(plot.area.left, plot.area.right)
+                        if (!touch && chart.kind == XAxisKind.TIME) {
+                            when (event.type) {
+                                PointerEventType.Press -> {
+                                    selection = at to at
+                                }
+
+                                PointerEventType.Move -> {
+                                    selection = selection?.copy(second = at)
+                                }
+
+                                PointerEventType.Release -> {
+                                    val (from, to) = selection?.toList()?.sorted() ?: listOf(at, at)
+                                    selection = null
+                                    if (to - from >= MIN_SELECTION.toPx()) zoomRange(plot.valueAt(from), plot.valueAt(to))?.let { zoom(it) }
+                                }
+                            }
+                        }
                         when (event.type) {
                             PointerEventType.Press -> cursor = under.takeUnless { touch && it == cursor }
                             PointerEventType.Move, PointerEventType.Enter -> if (!touch || cursor != null) cursor = under
@@ -251,6 +275,13 @@ private fun PlotArea(
             drawBars(chart, plot, colors, spacing)
         } else {
             drawLines(chart, plot, colors, filled = widget.type == "area")
+        }
+        selection?.let { (from, to) ->
+            drawRect(
+                scheme.primary.copy(alpha = AREA_ALPHA),
+                Offset(minOf(from, to), plot.area.top),
+                Size(abs(to - from), plot.area.height),
+            )
         }
     }
     cursor?.let { x ->

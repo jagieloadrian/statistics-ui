@@ -70,7 +70,7 @@ import com.composables.icons.materialsymbols.rounded.Tune
 import kotlin.time.Duration
 
 private val WIDGET_TYPES = listOf("line", "area", "bar", "stat", "gauge", "table")
-private val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1h", "6h", "1d")
+internal val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1h", "6h", "1d")
 private val AGGS = listOf("", "avg", "min", "max", "sum", "count", "first", "last", "at_max", "at_min")
 private val VARIABLE_TYPES = listOf("dimension", "timeRange", "bucket")
 private val SIZES = (1..12).map { it.toString() }

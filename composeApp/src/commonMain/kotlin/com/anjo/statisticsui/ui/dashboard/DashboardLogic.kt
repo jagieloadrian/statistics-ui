@@ -31,6 +31,16 @@ internal fun layoutRows(widgets: List<Widget>): List<List<Widget>> =
 
 internal fun Widget.span() = w.coerceIn(1, COLUMNS)
 
+internal fun List<Widget>.movedTo(
+    widgetId: String,
+    targetId: String,
+): List<Widget> {
+    val moved = firstOrNull { it.id == widgetId } ?: return this
+    val target = indexOfFirst { it.id == targetId }
+    if (target < 0) return this
+    return (this - moved).toMutableList().apply { add(target, moved) }
+}
+
 internal fun <T> List<T>.swap(
     i: Int,
     j: Int,

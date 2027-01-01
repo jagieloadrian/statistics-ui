@@ -19,6 +19,7 @@ import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.VariableValue
 import com.anjo.statisticsui.model.Widget
+import com.anjo.statisticsui.model.WidgetView
 import com.anjo.statisticsui.ui.common.ShownErrors
 import com.anjo.statisticsui.ui.common.attempt
 import com.anjo.statisticsui.ui.common.reporting
@@ -30,6 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -47,6 +49,7 @@ class DashboardState(
     var dashboard by mutableStateOf<Dashboard?>(null)
         private set
     var range by mutableStateOf(1.days)
+        private set
     var values by mutableStateOf(emptyMap<String, VariableValue>())
         private set
     var editing by mutableStateOf(false)
@@ -56,6 +59,7 @@ class DashboardState(
     val results = mutableStateMapOf<String, Result<QueryResult>>()
     var shownRange by mutableStateOf<TimeRange?>(null)
         private set
+    private val views = mutableStateMapOf<String, WidgetView>()
     val datasets = mutableStateMapOf<String, Dataset>()
     var stale by mutableStateOf(false)
         private set
@@ -80,13 +84,39 @@ class DashboardState(
         while (true) {
             val timeRange = TimeRange.last(range)
             coroutineScope {
-                current.widgets.forEach { widget ->
-                    launch { results[widget.id] = runSuspendCatching { api.query(resolve(widget.query, values, timeRange)) } }
-                }
+                current.widgets.forEach { widget -> launch { runQuery(widget, timeRange) } }
             }
             shownRange = timeRange
             stale = false
             delay((current.refreshSeconds ?: break).seconds)
+        }
+    }
+
+    private suspend fun runQuery(
+        widget: Widget,
+        timeRange: TimeRange,
+    ) {
+        val view = viewOf(widget.id)
+        val query = widget.query.copy(bucket = view.bucket ?: widget.query.bucket)
+        val result = runSuspendCatching { api.query(resolve(query, values, view.zoom ?: timeRange)) }
+        if (view == viewOf(widget.id)) results[widget.id] = result
+    }
+
+    fun viewOf(widgetId: String): WidgetView = views[widgetId] ?: WidgetView()
+
+    fun look(
+        widget: Widget,
+        view: WidgetView,
+    ) {
+        views[widget.id] = view
+        scope.launch { runQuery(widget, TimeRange.last(range)) }
+    }
+
+    fun showLast(duration: Duration) {
+        range = duration
+        dashboard?.widgets.orEmpty().forEach { widget ->
+            val view = viewOf(widget.id)
+            if (view.zoom != null) look(widget, view.copy(zoom = null))
         }
     }
 
@@ -103,6 +133,7 @@ class DashboardState(
         val stillDeclared = values.filterKeys { it in unchanged }
         values = initialValues(saved, api) + stillDeclared
         dashboard = saved
+        views.clear()
         editing = false
         loadLabels(saved)
     }
@@ -111,11 +142,21 @@ class DashboardState(
         widgetId: String,
         size: WidgetSize,
     ) {
+        arrange { widgets -> widgets.map { if (it.id == widgetId) it.copy(w = size.columns, h = size.rows) else it } }
+    }
+
+    fun move(
+        widgetId: String,
+        targetId: String,
+    ) {
+        arrange { it.movedTo(widgetId, targetId) }
+    }
+
+    private fun arrange(change: (List<Widget>) -> List<Widget>) {
         val current = dashboard ?: return
-        val widgets = current.widgets.map { if (it.id == widgetId) it.copy(w = size.columns, h = size.rows) else it }
-        val resized = current.copy(widgets = widgets)
-        dashboard = resized
-        if (resized.canEdit) scope.attempt({ error = it }) { api.putDashboard(resized) }
+        val arranged = current.copy(widgets = change(current.widgets))
+        dashboard = arranged
+        if (arranged.canEdit) scope.attempt({ error = it }) { api.putDashboard(arranged) }
     }
 
     fun delete(onDeleted: () -> Unit) {

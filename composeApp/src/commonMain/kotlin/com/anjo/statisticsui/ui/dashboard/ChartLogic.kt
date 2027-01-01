@@ -184,6 +184,11 @@ internal fun LineChartData.xLabel(
         XAxisKind.TEXT -> texts[x.toInt()]
     }
 
+internal fun zoomRange(
+    from: Double,
+    to: Double,
+): TimeRange? = TimeRange(Instant.fromEpochSeconds(from.toLong()), Instant.fromEpochSeconds(to.toLong())).takeIf { to - from >= MINUTE }
+
 internal fun LineChartData.xRange(
     range: TimeRange?,
     margin: Double = 0.0,

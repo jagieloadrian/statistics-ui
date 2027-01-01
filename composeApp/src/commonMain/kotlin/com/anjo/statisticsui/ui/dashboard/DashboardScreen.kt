@@ -22,10 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
@@ -45,6 +42,7 @@ import com.anjo.statisticsui.ui.common.cardColors
 import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
@@ -139,7 +137,7 @@ private fun DashboardView(
     dashboard: Dashboard,
     state: DashboardState,
 ) {
-    VariableBar(dashboard, state.values, state.datasets, state.range, { state.range = it }, onChange = state::select)
+    VariableBar(dashboard, state.values, state.datasets, state.range, state::showLast, onChange = state::select)
     if (dashboard.widgets.isEmpty()) {
         Text(
             strings.noWidgets,
@@ -152,17 +150,19 @@ private fun DashboardView(
     ) {
         val compact = isCompact()
         val rows = if (compact) dashboard.widgets.map(::listOf) else layoutRows(dashboard.widgets)
-        var resizing by remember { mutableStateOf<String?>(null) }
+        val drag = remember { TileDrag() }
         rows.forEach { row ->
-            val raised = if (row.any { it.id == resizing }) 1f else 0f
+            val raised = if (row.any { it.id == drag.active }) 1f else 0f
             Row(Modifier.fillMaxWidth().zIndex(raised), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
                 row.forEach { widget ->
-                    ResizableBox(
+                    Tile(
+                        id = widget.id,
                         size = widget.size(),
+                        drag = drag,
                         columnsResizable = !compact,
                         rowHeight = ROW_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f),
-                        onDragging = { resizing = widget.id.takeIf { _ -> it } },
                         onResize = { state.resize(widget.id, it) },
+                        onMove = { state.move(widget.id, it) },
                         modifier = Modifier.weight(if (compact) 1f else widget.span().toFloat()),
                     ) { WidgetCard(widget, state) }
                 }
@@ -188,7 +188,7 @@ private fun WidgetCard(
                 resolveText(widget.title.ifBlank { widget.id }, state.values),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = SPACE_8).semantics { heading() },
+                modifier = Modifier.padding(end = SPACE_24, bottom = SPACE_8).semantics { heading() },
             )
             val freshness = if (state.stale && widget.id in state.results) STALE_ALPHA else 1f
             Widget(
@@ -197,7 +197,8 @@ private fun WidgetCard(
                 state.datasets[widget.query.dataset],
                 Modifier.weight(1f).alpha(freshness),
                 state.shownRange,
-            )
+                state.viewOf(widget.id),
+            ) { state.look(widget, it) }
         }
     }
 }

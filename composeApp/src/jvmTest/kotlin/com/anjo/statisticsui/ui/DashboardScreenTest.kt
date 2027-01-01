@@ -246,6 +246,59 @@ class DashboardScreenTest :
             }
         }
 
+        test("draggingATileSwapsTheOrderAndSelectingZooms") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                val widgets = listOf(dashboard.widgets[0], dashboard.widgets[1].copy(title = "Second", w = 12))
+                backend.reply("dashboards/d1", dashboard.copy(widgets = widgets, canEdit = true))
+                backend.ok("dashboards/d1", HttpMethod.Put)
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Temp in Krakow")
+
+                // when
+                onAllNodesWithContentDescription(English.move)[1].performMouseInput { dragAndDrop(center, center + Offset(0f, -300f)) }
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "dashboards/d1").isNotEmpty() }
+                val saved = backend.sent(HttpMethod.Put, "dashboards/d1").single().body
+                (saved.indexOf("\"id\":\"area\"") < saved.indexOf("\"id\":\"temp\"")) shouldBe true
+
+                // when
+                waitForIdle()
+                onAllNodesWithContentDescription(English.move)[0].performMouseInput { dragAndDrop(center, center + Offset(0f, 450f)) }
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "dashboards/d1").size == 2 }
+                val back = backend.sent(HttpMethod.Put, "dashboards/d1").last().body
+                (back.indexOf("\"id\":\"temp\"") < back.indexOf("\"id\":\"area\"")) shouldBe true
+
+                // when
+                waitForIdle()
+                onAllNodesWithContentDescription(" – 22", substring = true)[0]
+                    .performMouseInput { dragAndDrop(Offset(width * 0.3f, height / 2f), Offset(width * 0.6f, height / 2f)) }
+
+                // then
+                awaitText(English.showWholeRange)
+
+                // when
+                click(English.showWholeRange)
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
+                    onAllNodes(hasText(English.showWholeRange)).fetchSemanticsNodes().isEmpty()
+                }
+
+                // when
+                onAllNodes(hasText("Every 1 h"))[0].performClick()
+                click("10 min")
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"10m\"" in it.body } }
+            }
+        }
+
         test("deleteAsksFirst") {
             uiTest(Size(1400f, 1000f)) {
                 // given
