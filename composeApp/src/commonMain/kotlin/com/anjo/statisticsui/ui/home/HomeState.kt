@@ -40,6 +40,7 @@ class HomeState(
 
     val favourites: List<String> get() = prefs.favourites
     val canCreate get() = session.canEdit
+    val showsSources get() = session.isAdmin
     val sortedDashboards get() = dashboards.sortedByDescending { it.id in favourites }
 
     private val prefs get() = session.user?.prefs ?: Prefs()
@@ -54,7 +55,7 @@ class HomeState(
         }
 
     fun loadSourceStates() {
-        if (!session.isAdmin) return
+        if (!showsSources) return
         scope.launch {
             runSuspendCatching {
                 val states = coroutineScope { api.list(Kind.SOURCES).map { async { api.sourceStatus(it.id).state } }.awaitAll() }

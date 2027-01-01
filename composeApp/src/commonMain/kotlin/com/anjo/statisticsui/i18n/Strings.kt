@@ -53,6 +53,7 @@ interface Strings {
     val wholeNumberOrEmpty: String
     val wholeNumber: String
     val oneTimeRange: String
+    val incompleteFilter: String
     val uniqueWidgets: String
     val identityNeeded: String
     val allPoints: String
@@ -112,6 +113,7 @@ interface Strings {
     val filter: String
     val addFilter: String
     val values: String
+    val fromList: String
     val valuesHelp: String
     val groupBy: String
     val xAxis: String
@@ -152,6 +154,11 @@ interface Strings {
     val retention: String
     val retentionHelp: String
     val saveDataset: String
+    val move: String
+    val showWholeRange: String
+    val resize: String
+    val deleteDashboard: String
+    val deleteDashboardHelp: String
     val deleteDataset: String
     val deleteDatasetHelp: String
     val discardQuestion: String
@@ -234,6 +241,10 @@ interface Strings {
     fun every(period: String): String
 
     fun colorIs(color: String): String
+
+    fun deleteDashboardQuestion(title: String): String
+
+    fun widgetWithoutMeasure(title: String): String
 
     fun deleted(name: String): String
 

@@ -14,12 +14,12 @@ import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.Kind
-import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.TimeRange
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.VariableValue
 import com.anjo.statisticsui.model.Widget
+import com.anjo.statisticsui.model.WidgetView
 import com.anjo.statisticsui.ui.common.ShownErrors
 import com.anjo.statisticsui.ui.common.attempt
 import com.anjo.statisticsui.ui.common.reporting
@@ -31,6 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -42,16 +43,23 @@ private val SEARCH_DEBOUNCE = 250.milliseconds
 class DashboardState(
     private val id: String,
     private val api: PlatformApi,
+    private val session: Session,
+    private val scope: CoroutineScope,
 ) {
     var dashboard by mutableStateOf<Dashboard?>(null)
         private set
     var range by mutableStateOf(1.days)
+        private set
     var values by mutableStateOf(emptyMap<String, VariableValue>())
         private set
     var editing by mutableStateOf(false)
+    var confirmingDelete by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
     val results = mutableStateMapOf<String, Result<QueryResult>>()
+    var shownRange by mutableStateOf<TimeRange?>(null)
+        private set
+    private val views = mutableStateMapOf<String, WidgetView>()
     val datasets = mutableStateMapOf<String, Dataset>()
     var stale by mutableStateOf(false)
         private set
@@ -76,12 +84,39 @@ class DashboardState(
         while (true) {
             val timeRange = TimeRange.last(range)
             coroutineScope {
-                current.widgets.forEach { widget ->
-                    launch { results[widget.id] = runSuspendCatching { api.query(resolve(widget.query, values, timeRange)) } }
-                }
+                current.widgets.forEach { widget -> launch { runQuery(widget, timeRange) } }
             }
+            shownRange = timeRange
             stale = false
             delay((current.refreshSeconds ?: break).seconds)
+        }
+    }
+
+    private suspend fun runQuery(
+        widget: Widget,
+        timeRange: TimeRange,
+    ) {
+        val view = viewOf(widget.id)
+        val query = widget.query.copy(bucket = view.bucket ?: widget.query.bucket)
+        val result = runSuspendCatching { api.query(resolve(query, values, view.zoom ?: timeRange)) }
+        if (view == viewOf(widget.id)) results[widget.id] = result
+    }
+
+    fun viewOf(widgetId: String): WidgetView = views[widgetId] ?: WidgetView()
+
+    fun look(
+        widget: Widget,
+        view: WidgetView,
+    ) {
+        views[widget.id] = view
+        scope.launch { runQuery(widget, TimeRange.last(range)) }
+    }
+
+    fun showLast(duration: Duration) {
+        range = duration
+        dashboard?.widgets.orEmpty().forEach { widget ->
+            val view = viewOf(widget.id)
+            if (view.zoom != null) look(widget, view.copy(zoom = null))
         }
     }
 
@@ -94,11 +129,45 @@ class DashboardState(
 
     suspend fun save(saved: Dashboard) {
         api.putDashboard(saved)
-        val stillDeclared = values.filterKeys { name -> saved.variables.any { it.name == name } }
+        val unchanged = saved.variables.intersect(dashboard?.variables.orEmpty().toSet()).map { it.name }
+        val stillDeclared = values.filterKeys { it in unchanged }
         values = initialValues(saved, api) + stillDeclared
         dashboard = saved
+        views.clear()
         editing = false
         loadLabels(saved)
+    }
+
+    fun resize(
+        widgetId: String,
+        size: WidgetSize,
+    ) {
+        arrange { widgets -> widgets.map { if (it.id == widgetId) it.copy(w = size.columns, h = size.rows) else it } }
+    }
+
+    fun move(
+        widgetId: String,
+        targetId: String,
+    ) {
+        arrange { it.movedTo(widgetId, targetId) }
+    }
+
+    private fun arrange(change: (List<Widget>) -> List<Widget>) {
+        val current = dashboard ?: return
+        val arranged = current.copy(widgets = change(current.widgets))
+        dashboard = arranged
+        if (arranged.canEdit) scope.attempt({ error = it }) { api.putDashboard(arranged) }
+    }
+
+    fun delete(onDeleted: () -> Unit) {
+        confirmingDelete = false
+        scope.attempt({ error = it }) {
+            api.delete(Kind.DASHBOARDS, id)
+            session.user?.prefs?.takeIf { it.homeDashboard == id }?.let { prefs ->
+                runSuspendCatching { api.putPrefs(prefs.copy(homeDashboard = null)) }
+            }
+            onDeleted()
+        }
     }
 }
 
@@ -137,7 +206,10 @@ class DashboardEditorState(
 
     suspend fun load() =
         reporting({ error = it }) {
-            launch { datasetIds = api.list(Kind.DATASETS).map { it.id } }
+            launch {
+                datasetIds = api.list(Kind.DATASETS).map { it.id }
+                loadDatasets(datasetIds.toSet())
+            }
             savedShares = api.shares(dashboard.id).toSet()
             shared = savedShares
             teams = teams + shared
@@ -186,7 +258,9 @@ class DashboardEditorState(
     fun addWidget() {
         val widgets = dashboard.widgets
         val id = generateSequence(1) { it + 1 }.map { "w$it" }.first { id -> widgets.none { it.id == id } }
-        setWidgets(widgets + Widget(id = id, type = "line", w = 12, h = 4, query = Query(dataset = datasetIds.firstOrNull().orEmpty())))
+        val datasetId = dashboard.variables.firstNotNullOfOrNull { it.dataset } ?: datasetIds.firstOrNull().orEmpty()
+        val query = defaultQuery(datasetId, datasets[datasetId], dashboard.variables)
+        setWidgets(widgets + Widget(id = id, type = "line", w = 12, h = 4, query = query))
         expandedWidget = widgets.size
     }
 
@@ -258,7 +332,11 @@ class DimensionPickerState(
 fun rememberDashboardState(
     id: String,
     api: PlatformApi = koinInject(),
-): DashboardState = remember(id) { DashboardState(id, api) }
+    session: Session = koinInject(),
+): DashboardState {
+    val scope = rememberCoroutineScope()
+    return remember(id) { DashboardState(id, api, session, scope) }
+}
 
 @Composable
 fun rememberDashboardEditorState(

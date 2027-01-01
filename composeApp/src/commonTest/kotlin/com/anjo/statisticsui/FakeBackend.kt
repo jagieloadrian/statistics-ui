@@ -48,6 +48,7 @@ internal class FakeBackend {
     private val replies = mutableMapOf<String, Reply>()
     private val calls = MutableStateFlow(emptyList<Sent>())
     var offline = false
+    val held = mutableMapOf<String, Job>()
     val session = Session()
     private val client =
         HttpClient(
@@ -63,6 +64,7 @@ internal class FakeBackend {
                     )
                 calls.update { it + call }
                 check(!offline) { "offline" }
+                held[path]?.join()
                 val reply = replies["${request.method.value} $path"] ?: Reply(HttpStatusCode.NotFound, errorJson("No reply for $path"))
                 respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, "application/json"))
             },

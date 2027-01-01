@@ -4,8 +4,11 @@ import com.anjo.statisticsui.api.PlatformApi
 import com.anjo.statisticsui.api.runSuspendCatching
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
+import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.TimeRange
+import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.VariableValue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -13,6 +16,27 @@ import kotlin.time.Duration.Companion.days
 fun initialDuration(dashboard: Dashboard): Duration =
     listOfNotNull(dashboard.variables.firstOrNull { it.type == "timeRange" }?.default, dashboard.defaultRange?.last)
         .firstNotNullOfOrNull { Duration.parseIsoStringOrNull(it) } ?: 1.days
+
+fun defaultQuery(
+    datasetId: String,
+    dataset: Dataset?,
+    variables: List<Variable>,
+): Query {
+    val dimensions = dataset?.dimensions?.map { it.name }.orEmpty()
+    val linked =
+        dimensions
+            .mapNotNull { dimension ->
+                variables
+                    .firstOrNull { it.type == "dimension" && it.dataset == datasetId && it.dimension == dimension && it.name.isNotBlank() }
+                    ?.let { dimension to listOf("$" + it.name) }
+            }.toMap()
+    return Query(
+        dataset = datasetId,
+        measures = listOfNotNull(dataset?.measures?.firstOrNull()?.let { QueryMeasure(it.name) }),
+        filter = linked,
+        groupBy = (linked.keys.ifEmpty { dimensions.take(1) } + dimensions.filter { it == UNIT_DIMENSION }).distinct(),
+    )
+}
 
 private fun placeholder(value: String) = value.takeIf { it.startsWith("$") }?.substring(1)
 

@@ -41,6 +41,7 @@ object English : Strings {
     override val wholeNumberOrEmpty = "A whole number above 0, or empty"
     override val wholeNumber = "A whole number above 0"
     override val oneTimeRange = "At most one timeRange variable"
+    override val incompleteFilter = "A dimension variable needs a name, a dataset and a dimension"
     override val uniqueWidgets = "Widget ids must be unique"
     override val identityNeeded = "A pubsub source needs at least one rule, each with identity"
     override val allPoints = "All points"
@@ -100,6 +101,7 @@ object English : Strings {
     override val filter = "Filter"
     override val addFilter = "Add filter"
     override val values = "Values"
+    override val fromList = "From the list"
     override val valuesHelp = "Comma-separated, can include \$variable"
     override val groupBy = "Group by"
     override val xAxis = "X axis"
@@ -140,6 +142,11 @@ object English : Strings {
     override val retention = "Retention in days"
     override val retentionHelp = "Leave empty to keep records forever"
     override val saveDataset = "Save dataset"
+    override val move = "Drag to move"
+    override val showWholeRange = "Show the whole range"
+    override val resize = "Drag to resize"
+    override val deleteDashboard = "Delete dashboard"
+    override val deleteDashboardHelp = "The measurements stay. The dashboard cannot be restored."
     override val deleteDataset = "Delete dataset"
     override val deleteDatasetHelp = "This also deletes all its records. It cannot be undone."
     override val discardQuestion = "Discard unsaved changes?"
@@ -222,6 +229,10 @@ object English : Strings {
     override fun every(period: String) = "Every $period"
 
     override fun colorIs(color: String) = "Color: $color"
+
+    override fun deleteDashboardQuestion(title: String) = "Delete dashboard $title?"
+
+    override fun widgetWithoutMeasure(title: String) = "Widget $title needs at least one measure"
 
     override fun deleted(name: String) = "Deleted $name"
 

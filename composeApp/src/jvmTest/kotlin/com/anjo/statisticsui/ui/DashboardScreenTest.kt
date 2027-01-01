@@ -1,14 +1,15 @@
 package com.anjo.statisticsui.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.dragAndDrop
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.navigation.compose.rememberNavController
 import com.anjo.statisticsui.FakeBackend
 import com.anjo.statisticsui.i18n.English
@@ -20,6 +21,7 @@ import com.anjo.statisticsui.model.DimensionValue
 import com.anjo.statisticsui.model.EDITOR
 import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
 import com.anjo.statisticsui.model.Threshold
@@ -47,7 +49,7 @@ class DashboardScreenTest :
                 role = EDITOR,
                 teams = listOf("statistics-team-family", "statistics-team-work"),
             )
-        val query = Query("weather", filter = mapOf("city" to listOf("\$city")), bucket = "\$bucket")
+        val query = Query("weather", listOf(QueryMeasure("temp")), filter = mapOf("city" to listOf("\$city")), bucket = "\$bucket")
         val thresholds = listOf(Threshold(0.0, "#00FF00"), Threshold(21.0, "#FF0000"))
         val dashboard =
             Dashboard(
@@ -217,6 +219,113 @@ class DashboardScreenTest :
             }
         }
 
+        test("draggingTheCornerResizesAndSaves") {
+            listOf(true, false).forEach { canEdit ->
+                uiTest(Size(1400f, 1000f)) {
+                    // given
+                    val backend = FakeBackend()
+                    backend.weather()
+                    backend.reply("dashboards/d1", dashboard.copy(widgets = dashboard.widgets.take(1), canEdit = canEdit))
+                    backend.ok("dashboards/d1", HttpMethod.Put)
+                    show(backend) { DashboardScreen("d1", rememberNavController()) }
+                    awaitText("Temp in Krakow")
+                    val handle = onNodeWithContentDescription(English.resize)
+                    val before = handle.fetchSemanticsNode().positionInRoot
+
+                    // when
+                    handle.performMouseInput { dragAndDrop(center, center + Offset(-650f, 200f)) }
+
+                    // then
+                    waitUntil(timeoutMillis = WAIT_MILLIS) { handle.fetchSemanticsNode().positionInRoot.y > before.y + 150f }
+                    (handle.fetchSemanticsNode().positionInRoot.x < before.x - 500f) shouldBe true
+                    waitForIdle()
+                    val saved = backend.sent(HttpMethod.Put, "dashboards/d1").map { it.body }
+                    saved.size shouldBe if (canEdit) 1 else 0
+                    saved.forEach { it shouldContain "\"w\":6,\"h\":5" }
+                }
+            }
+        }
+
+        test("draggingATileSwapsTheOrderAndSelectingZooms") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                val widgets = listOf(dashboard.widgets[0], dashboard.widgets[1].copy(title = "Second", w = 12))
+                backend.reply("dashboards/d1", dashboard.copy(widgets = widgets, canEdit = true))
+                backend.ok("dashboards/d1", HttpMethod.Put)
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Temp in Krakow")
+
+                // when
+                onAllNodesWithContentDescription(English.move)[1].performMouseInput { dragAndDrop(center, center + Offset(0f, -300f)) }
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "dashboards/d1").isNotEmpty() }
+                val saved = backend.sent(HttpMethod.Put, "dashboards/d1").single().body
+                (saved.indexOf("\"id\":\"area\"") < saved.indexOf("\"id\":\"temp\"")) shouldBe true
+
+                // when
+                waitForIdle()
+                onAllNodesWithContentDescription(English.move)[0].performMouseInput { dragAndDrop(center, center + Offset(0f, 450f)) }
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Put, "dashboards/d1").size == 2 }
+                val back = backend.sent(HttpMethod.Put, "dashboards/d1").last().body
+                (back.indexOf("\"id\":\"temp\"") < back.indexOf("\"id\":\"area\"")) shouldBe true
+
+                // when
+                waitForIdle()
+                onAllNodesWithContentDescription(" – 22", substring = true)[0]
+                    .performMouseInput { dragAndDrop(Offset(width * 0.3f, height / 2f), Offset(width * 0.6f, height / 2f)) }
+
+                // then
+                awaitText(English.showWholeRange)
+
+                // when
+                click(English.showWholeRange)
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
+                    onAllNodes(hasText(English.showWholeRange)).fetchSemanticsNodes().isEmpty()
+                }
+
+                // when
+                onAllNodes(hasText("Every 1 h"))[0].performClick()
+                click("10 min")
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Post, "query").any { "\"bucket\":\"10m\"" in it.body } }
+            }
+        }
+
+        test("deleteAsksFirst") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                backend.ok("dashboards/d1", HttpMethod.Delete)
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Temp in Krakow")
+
+                // when
+                onAllNodesWithContentDescription("Delete dashboard")[0].performClick()
+                awaitText("Delete dashboard Weather?")
+                click("Cancel")
+
+                // then
+                backend.sent(HttpMethod.Delete, "dashboards/d1").size shouldBe 0
+
+                // when
+                onAllNodesWithContentDescription("Delete dashboard")[0].performClick()
+                awaitText("Delete dashboard Weather?")
+                click("Delete")
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Delete, "dashboards/d1").size == 1 }
+            }
+        }
+
         test("missingDashboardShowsTheError") {
             uiTest {
                 // given
@@ -307,9 +416,8 @@ class DashboardScreenTest :
                 pick("Aggregation", "At maximum")
                 pick("By measure", "hum")
                 type("Alias (optional)", "peak")
-                click("Add filter")
+                click("city: \$city")
                 type("Values", "Krakow, \$city")
-                onNode(hasText("city") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).reveal().performClick()
                 type("Unit (optional)", "%")
                 type("Decimals (optional)", "1")
                 type("Min (optional)", "0")

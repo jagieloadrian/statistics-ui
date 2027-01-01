@@ -84,8 +84,12 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(SPACE_16),
             verticalArrangement = Arrangement.spacedBy(SPACE_16),
         ) {
-            if (state.sourceStates.isNotEmpty()) {
-                item(span = FULL_LINE) { SourcesCard(state.sourceStates) { navController.navigate(Screen.Sources.route) } }
+            if (state.showsSources) {
+                item(span = FULL_LINE) {
+                    if (state.sourceStates.isNotEmpty()) {
+                        SourcesCard(state.sourceStates) { navController.navigate(Screen.Sources.route) }
+                    }
+                }
             }
             if (state.loading) {
                 items(SKELETONS) { Skeleton(Modifier.fillMaxWidth().height(SKELETON_HEIGHT)) }

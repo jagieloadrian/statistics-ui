@@ -6,6 +6,7 @@ import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.Dimension
 import com.anjo.statisticsui.model.Measure
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.Source
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
@@ -88,9 +89,19 @@ class ValidationTest :
             sourceErrors(pubsub.copy(channel = Channel("push")), "50", "[]", emptyList()).shouldBeEmpty()
         }
 
+        test("dimensionVariableNeedsNameDatasetAndDimension") {
+            // given
+            val complete = Variable("sensor", "dimension", dataset = "weather", dimension = "city")
+            val incomplete = listOf(complete.copy(name = ""), complete.copy(dataset = null), complete.copy(dimension = null))
+
+            // when and then
+            dashboardErrors(Dashboard(id = "home", variables = listOf(complete))).shouldBeEmpty()
+            incomplete.forEach { dashboardErrors(Dashboard(id = "home", variables = listOf(it))).keys shouldBe setOf("variables") }
+        }
+
         test("dashboardRefreshVariablesAndWidgets") {
             // given
-            val widget = Widget(id = "w1", type = "line", query = Query(dataset = "weather"))
+            val widget = Widget(id = "w1", type = "line", query = Query("weather", listOf(QueryMeasure("temp"))))
 
             // when and then
             Dashboard(id = "home", refreshSeconds = 5, widgets = listOf(widget)).let { dashboardErrors(it).shouldBeEmpty() }
@@ -107,5 +118,7 @@ class ValidationTest :
 
             // when and then
             dashboardErrors(invalid).keys shouldBe setOf("refresh", "variables", "widgets")
+            dashboardErrors(Dashboard(id = "home", widgets = listOf(widget.copy(query = Query("weather"))))) shouldBe
+                mapOf("widgets" to "Widget w1 needs at least one measure")
         }
     })

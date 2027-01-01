@@ -70,7 +70,7 @@ import com.composables.icons.materialsymbols.rounded.Tune
 import kotlin.time.Duration
 
 private val WIDGET_TYPES = listOf("line", "area", "bar", "stat", "gauge", "table")
-private val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1h", "6h", "1d")
+internal val BUCKETS = listOf("auto", "raw", "none", "1m", "5m", "10m", "30m", "1h", "6h", "1d")
 private val AGGS = listOf("", "avg", "min", "max", "sum", "count", "first", "last", "at_max", "at_min")
 private val VARIABLE_TYPES = listOf("dimension", "timeRange", "bucket")
 private val SIZES = (1..12).map { it.toString() }
@@ -187,7 +187,9 @@ private fun VariableRow(
     set: (Variable) -> Unit,
 ) {
     Field(strings.name, variable.name) { set(variable.copy(name = it)) }
-    Picker(strings.type, variable.type, VARIABLE_TYPES, text = ::optionName) { set(variable.copy(type = it)) }
+    Picker(strings.type, variable.type, VARIABLE_TYPES, text = ::optionName) {
+        if (it != variable.type) set(Variable(variable.name, it))
+    }
     when (variable.type) {
         "dimension" -> {
             Picker(strings.dataset, variable.dataset.orEmpty(), datasetIds) { set(variable.copy(dataset = it, dimension = null)) }
@@ -307,7 +309,9 @@ private fun WidgetForm(
             Picker(strings.width, w.w.toString(), SIZES, Modifier.weight(1f)) { onChange(w.copy(w = it.toInt())) }
             Picker(strings.height, w.h.toString(), SIZES, Modifier.weight(1f)) { onChange(w.copy(h = it.toInt())) }
         }
-        Picker(strings.dataset, q.dataset, datasetIds) { setQuery(q.copy(dataset = it)) }
+        Picker(strings.dataset, q.dataset, datasetIds) {
+            if (it != q.dataset) setQuery(defaultQuery(it, datasets[it], variables))
+        }
         Picker(
             strings.resolution,
             q.bucket,
@@ -343,8 +347,15 @@ private fun WidgetForm(
             { dims.firstOrNull { it !in q.filter }.orEmpty() to emptyList() },
             { (dim, allowed) -> "$dim: ${allowed.joinToString()}" },
         ) { (dim, allowed), set ->
-            Picker(strings.dimension, dim, dims) { set(it to allowed) }
+            Picker(strings.dimension, dim, dims) { if (it != dim) set(it to emptyList()) }
             CsvField(strings.values, allowed, help = strings.valuesHelp) { set(dim to it) }
+            if (dim in dims) {
+                DimensionPicker(
+                    Variable(dim, "dimension", dataset = q.dataset, dimension = dim, multi = true),
+                    strings.fromList,
+                    allowed,
+                ) { set(dim to it) }
+            }
         }
         SectionTitle(strings.groupBy)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(SPACE_8), verticalArrangement = Arrangement.spacedBy(SPACE_8)) {

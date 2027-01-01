@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -21,12 +22,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavHostController
 import com.anjo.statisticsui.i18n.strings
 import com.anjo.statisticsui.model.Dashboard
@@ -39,8 +42,10 @@ import com.anjo.statisticsui.ui.common.cardColors
 import com.anjo.statisticsui.ui.common.isCompact
 import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.SPACE_16
+import com.anjo.statisticsui.ui.theme.SPACE_24
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -68,6 +73,9 @@ fun DashboardScreen(
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
         ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, onBack = { navController.popBackStack() }) {
             if (!state.editing && dashboard?.canEdit == true) {
+                IconButton(onClick = { state.confirmingDelete = true }) {
+                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = strings.deleteDashboard)
+                }
                 if (isCompact()) {
                     IconButton(onClick = { state.editing = true }) {
                         Icon(MaterialSymbols.Rounded.Edit, contentDescription = strings.editDashboard)
@@ -79,6 +87,13 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
+        if (state.confirmingDelete) {
+            DeleteDashboardDialog(
+                title = dashboard?.title?.ifBlank { null } ?: id,
+                onDismiss = { state.confirmingDelete = false },
+                onDelete = { state.delete { navController.popBackStack() } },
+            )
         }
         ErrorText(state.error)
         when {
@@ -98,11 +113,31 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun DeleteDashboardDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.deleteDashboardQuestion(title)) },
+        text = { Text(strings.deleteDashboardHelp) },
+        confirmButton = {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(strings.delete) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
+
+@Composable
 private fun DashboardView(
     dashboard: Dashboard,
     state: DashboardState,
 ) {
-    VariableBar(dashboard, state.values, state.datasets, state.range, { state.range = it }, onChange = state::select)
+    VariableBar(dashboard, state.values, state.datasets, state.range, state::showLast, onChange = state::select)
     if (dashboard.widgets.isEmpty()) {
         Text(
             strings.noWidgets,
@@ -115,10 +150,21 @@ private fun DashboardView(
     ) {
         val compact = isCompact()
         val rows = if (compact) dashboard.widgets.map(::listOf) else layoutRows(dashboard.widgets)
+        val drag = remember { TileDrag() }
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
+            val raised = if (row.any { it.id == drag.active }) 1f else 0f
+            Row(Modifier.fillMaxWidth().zIndex(raised), horizontalArrangement = Arrangement.spacedBy(SPACE_16)) {
                 row.forEach { widget ->
-                    WidgetCard(widget, state, Modifier.weight(if (compact) 1f else widget.span().toFloat()))
+                    Tile(
+                        id = widget.id,
+                        size = widget.size(),
+                        drag = drag,
+                        columnsResizable = !compact,
+                        rowHeight = ROW_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f),
+                        onResize = { state.resize(widget.id, it) },
+                        onMove = { state.move(widget.id, it) },
+                        modifier = Modifier.weight(if (compact) 1f else widget.span().toFloat()),
+                    ) { WidgetCard(widget, state) }
                 }
                 val free = if (compact) 0 else COLUMNS - row.sumOf { it.span() }
                 if (free > 0) Spacer(Modifier.weight(free.toFloat()))
@@ -131,22 +177,28 @@ private fun DashboardView(
 private fun WidgetCard(
     widget: Widget,
     state: DashboardState,
-    modifier: Modifier,
 ) {
     Card(
         colors = cardColors(),
         shape = MaterialTheme.shapes.large,
-        modifier = modifier.height(ROW_HEIGHT * widget.h.coerceAtLeast(1) * LocalDensity.current.fontScale.coerceAtLeast(1f)),
+        modifier = Modifier.fillMaxSize(),
     ) {
         Column(Modifier.fillMaxSize().padding(SPACE_16)) {
             Text(
                 resolveText(widget.title.ifBlank { widget.id }, state.values),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = SPACE_8).semantics { heading() },
+                modifier = Modifier.padding(end = SPACE_24, bottom = SPACE_8).semantics { heading() },
             )
             val freshness = if (state.stale && widget.id in state.results) STALE_ALPHA else 1f
-            Widget(widget, state.results[widget.id], state.datasets[widget.query.dataset], Modifier.weight(1f).alpha(freshness))
+            Widget(
+                widget,
+                state.results[widget.id],
+                state.datasets[widget.query.dataset],
+                Modifier.weight(1f).alpha(freshness),
+                state.shownRange,
+                state.viewOf(widget.id),
+            ) { state.look(widget, it) }
         }
     }
 }

@@ -5,12 +5,20 @@ import com.anjo.statisticsui.api.ApiException
 import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
+import com.anjo.statisticsui.model.Dimension
 import com.anjo.statisticsui.model.DimensionValue
+import com.anjo.statisticsui.model.EDITOR
+import com.anjo.statisticsui.model.Measure
+import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.Query
+import com.anjo.statisticsui.model.QueryMeasure
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
+import com.anjo.statisticsui.model.TimeRange
+import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
+import com.anjo.statisticsui.model.WidgetView
 import com.anjo.statisticsui.settle
 import com.anjo.statisticsui.stateScope
 import com.anjo.statisticsui.ui.dashboard.DashboardEditorState
@@ -25,12 +33,14 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 class DashboardStatesTest :
     FunSpec({
 
-        val temp = Widget(id = "temp", type = "line", query = Query("weather", filter = mapOf("city" to listOf("\$city"))))
-        val hum = Widget(id = "hum", type = "stat", query = Query("weather", bucket = "\$bucket"))
+        val measures = listOf(QueryMeasure("temp"))
+        val temp = Widget(id = "temp", type = "line", query = Query("weather", measures, filter = mapOf("city" to listOf("\$city"))))
+        val hum = Widget(id = "hum", type = "stat", query = Query("weather", measures, bucket = "\$bucket"))
         val dashboard =
             Dashboard(
                 id = "d1",
@@ -55,7 +65,7 @@ class DashboardStatesTest :
             // given
             val backend = FakeBackend()
             backend.weather()
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
 
             // when
             state.load()
@@ -71,7 +81,7 @@ class DashboardStatesTest :
             // given
             val backend = FakeBackend()
             backend.fail("dashboards/d1", HttpStatusCode.Forbidden, "Not shared with you")
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
 
             // when
             state.load()
@@ -86,7 +96,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.reply("query", result, HttpMethod.Post)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
 
             // when
@@ -105,7 +115,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.fail("query", HttpStatusCode.BadRequest, "Unknown measure", HttpMethod.Post)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
 
             // when
@@ -120,7 +130,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.ok("dashboards/d1", HttpMethod.Put)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
             state.select("city", listOf("Gdansk"))
             state.editing = true
@@ -138,6 +148,89 @@ class DashboardStatesTest :
             state.editing shouldBe false
             state.values shouldBe mapOf("city" to listOf("Gdansk"))
             state.dashboard?.variables?.size shouldBe 1
+        }
+
+        test("zoomAndResolutionConcernOneWidgetUntilTheRangeChanges") {
+            // given
+            val backend = FakeBackend()
+            backend.weather()
+            backend.reply("query", result, HttpMethod.Post)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            state.load()
+            val zoom = TimeRange(Instant.parse("2026-12-31T10:00:00Z"), Instant.parse("2026-12-31T11:00:00Z"))
+
+            // when
+            state.look(temp, WidgetView(zoom, "1m"))
+            scope.settle()
+
+            // then
+            val zoomed = backend.sent(HttpMethod.Post, "query").single().body
+            zoomed shouldContain "\"from\":\"2026-12-31T10:00:00Z\",\"to\":\"2026-12-31T11:00:00Z\",\"bucket\":\"1m\""
+            state.viewOf("hum") shouldBe WidgetView()
+
+            // when
+            state.showLast(7.days)
+            scope.settle()
+
+            // then
+            state.viewOf("temp") shouldBe WidgetView(bucket = "1m")
+            backend.sent(HttpMethod.Post, "query").size shouldBe 2
+        }
+
+        test("changedVariableForgetsItsOldValue") {
+            // given
+            val backend = FakeBackend()
+            backend.weather()
+            backend.reply("datasets/weather/dimensions/country/values", listOf(DimensionValue("Poland", "2026-01-01", "2026-02-01", 3)))
+            backend.ok("dashboards/d1", HttpMethod.Put)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
+            state.load()
+
+            // when
+            state.save(dashboard.copy(variables = listOf(Variable("city", "dimension", dataset = "weather", dimension = "country"))))
+
+            // then
+            state.values shouldBe mapOf("city" to listOf("Poland"))
+        }
+
+        test("deletingTheHomeDashboardClearsThePreference") {
+            // given
+            val backend = FakeBackend()
+            val prefs = Prefs(homeDashboard = "d1")
+            val user = User(sub = "ann", role = EDITOR, prefs = prefs)
+            backend.session.signIn("t1", user)
+            backend.ok("dashboards/d1", HttpMethod.Delete)
+            backend.reply("me/prefs", user.copy(prefs = Prefs()), HttpMethod.Put)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            var deleted = false
+
+            // when
+            state.delete { deleted = true }
+            scope.settle()
+
+            // then
+            deleted shouldBe true
+            backend.sent(HttpMethod.Delete, "dashboards/d1").size shouldBe 1
+            backend.session.user?.prefs shouldBe Prefs()
+        }
+
+        test("failedDeleteKeepsTheDashboardAndShowsTheError") {
+            // given
+            val backend = FakeBackend()
+            backend.fail("dashboards/d1", HttpStatusCode.Forbidden, "Only the owner can delete", HttpMethod.Delete)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            var deleted = false
+
+            // when
+            state.delete { deleted = true }
+            scope.settle()
+
+            // then
+            deleted shouldBe false
+            state.error shouldBe "Only the owner can delete"
         }
 
         test("editorLoadsDatasetsTeamsAndShares") {
@@ -159,6 +252,25 @@ class DashboardStatesTest :
             state.datasets.keys shouldBe setOf("weather")
             state.error shouldBe "No reply for datasets/gone"
             state.referencedDatasets shouldBe setOf("weather")
+        }
+
+        test("newWidgetStartsWithAMeasureAndFollowsTheVariable") {
+            // given
+            val backend = FakeBackend()
+            val weather = Dataset(id = "weather", measures = listOf(Measure("temp")), dimensions = listOf(Dimension("city")))
+            backend.reply("datasets", listOf(DefinitionSummary("weather")))
+            backend.json("dashboards/d1/shares", """{"groups":[]}""")
+            backend.reply("datasets/weather", weather)
+            val state = DashboardEditorState(dashboard.copy(widgets = emptyList()), emptyList(), backend.api, stateScope())
+            state.load()
+
+            // when
+            state.addWidget()
+
+            // then
+            state.dashboard.widgets
+                .single()
+                .query shouldBe Query("weather", measures, filter = mapOf("city" to listOf("\$city")), groupBy = listOf("city"))
         }
 
         test("editorEditsWidgets") {

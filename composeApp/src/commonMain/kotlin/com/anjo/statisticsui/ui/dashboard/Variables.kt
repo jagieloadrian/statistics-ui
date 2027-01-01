@@ -150,7 +150,7 @@ private fun FilterMenu(
 }
 
 @Composable
-private fun DimensionPicker(
+internal fun DimensionPicker(
     variable: Variable,
     label: String,
     selected: VariableValue,

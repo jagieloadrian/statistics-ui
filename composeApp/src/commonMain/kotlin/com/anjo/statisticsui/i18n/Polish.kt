@@ -99,6 +99,7 @@ object Polish : Strings {
     override val wholeNumberOrEmpty = "Liczba całkowita większa od 0 albo puste pole"
     override val wholeNumber = "Liczba całkowita większa od 0"
     override val oneTimeRange = "Najwyżej jedna zmienna typu „Zakres czasu”"
+    override val incompleteFilter = "Zmienna typu „Wymiar” musi mieć nazwę, zbiór danych i wymiar"
     override val uniqueWidgets = "Id widżetów muszą być różne"
     override val identityNeeded = "Źródło Pub/sub wymaga co najmniej jednej reguły, a każda reguła pola identity"
     override val allPoints = "Wszystkie punkty"
@@ -158,6 +159,7 @@ object Polish : Strings {
     override val filter = "Filtr"
     override val addFilter = "Dodaj filtr"
     override val values = "Wartości"
+    override val fromList = "Z listy"
     override val valuesHelp = "Po przecinku, mogą zawierać \$zmienną"
     override val groupBy = "Grupuj według"
     override val xAxis = "Oś X"
@@ -198,6 +200,11 @@ object Polish : Strings {
     override val retention = "Ile dni przechowywać"
     override val retentionHelp = "Puste pole oznacza przechowywanie bez końca"
     override val saveDataset = "Zapisz zbiór danych"
+    override val move = "Przeciągnij, aby przenieść"
+    override val showWholeRange = "Pokaż cały zakres"
+    override val resize = "Przeciągnij, aby zmienić rozmiar"
+    override val deleteDashboard = "Usuń dashboard"
+    override val deleteDashboardHelp = "Pomiary zostaną. Dashboardu nie da się przywrócić."
     override val deleteDataset = "Usuń zbiór danych"
     override val deleteDatasetHelp = "Usunie to też wszystkie jego rekordy. Nie da się tego cofnąć."
     override val discardQuestion = "Odrzucić niezapisane zmiany?"
@@ -280,6 +287,10 @@ object Polish : Strings {
     override fun every(period: String) = "Co $period"
 
     override fun colorIs(color: String) = "Kolor: $color"
+
+    override fun deleteDashboardQuestion(title: String) = "Usunąć dashboard $title?"
+
+    override fun widgetWithoutMeasure(title: String) = "Widżet $title musi mieć co najmniej jedną miarę"
 
     override fun deleted(name: String) = "Usunięto: $name"
 
