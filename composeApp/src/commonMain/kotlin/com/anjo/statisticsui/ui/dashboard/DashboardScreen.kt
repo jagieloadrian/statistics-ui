@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import com.anjo.statisticsui.ui.common.screenPadding
 import com.anjo.statisticsui.ui.theme.SPACE_16
 import com.anjo.statisticsui.ui.theme.SPACE_8
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Edit
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -68,6 +70,9 @@ fun DashboardScreen(
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
         ScreenHeader(dashboard?.title?.ifBlank { null } ?: id, onBack = { navController.popBackStack() }) {
             if (!state.editing && dashboard?.canEdit == true) {
+                IconButton(onClick = { state.confirmingDelete = true }) {
+                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = strings.deleteDashboard)
+                }
                 if (isCompact()) {
                     IconButton(onClick = { state.editing = true }) {
                         Icon(MaterialSymbols.Rounded.Edit, contentDescription = strings.editDashboard)
@@ -79,6 +84,13 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
+        if (state.confirmingDelete) {
+            DeleteDashboardDialog(
+                title = dashboard?.title?.ifBlank { null } ?: id,
+                onDismiss = { state.confirmingDelete = false },
+                onDelete = { state.delete { navController.popBackStack() } },
+            )
         }
         ErrorText(state.error)
         when {
@@ -95,6 +107,26 @@ fun DashboardScreen(
             }
         }
     }
+}
+
+@Composable
+private fun DeleteDashboardDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.deleteDashboardQuestion(title)) },
+        text = { Text(strings.deleteDashboardHelp) },
+        confirmButton = {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(strings.delete) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
 }
 
 @Composable

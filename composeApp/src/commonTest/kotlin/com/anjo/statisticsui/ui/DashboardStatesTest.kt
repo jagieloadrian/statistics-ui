@@ -6,9 +6,12 @@ import com.anjo.statisticsui.model.Dashboard
 import com.anjo.statisticsui.model.Dataset
 import com.anjo.statisticsui.model.DefinitionSummary
 import com.anjo.statisticsui.model.DimensionValue
+import com.anjo.statisticsui.model.EDITOR
+import com.anjo.statisticsui.model.Prefs
 import com.anjo.statisticsui.model.Query
 import com.anjo.statisticsui.model.QueryResult
 import com.anjo.statisticsui.model.Series
+import com.anjo.statisticsui.model.User
 import com.anjo.statisticsui.model.Variable
 import com.anjo.statisticsui.model.Widget
 import com.anjo.statisticsui.settle
@@ -55,7 +58,7 @@ class DashboardStatesTest :
             // given
             val backend = FakeBackend()
             backend.weather()
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
 
             // when
             state.load()
@@ -71,7 +74,7 @@ class DashboardStatesTest :
             // given
             val backend = FakeBackend()
             backend.fail("dashboards/d1", HttpStatusCode.Forbidden, "Not shared with you")
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
 
             // when
             state.load()
@@ -86,7 +89,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.reply("query", result, HttpMethod.Post)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
 
             // when
@@ -105,7 +108,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.fail("query", HttpStatusCode.BadRequest, "Unknown measure", HttpMethod.Post)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
 
             // when
@@ -120,7 +123,7 @@ class DashboardStatesTest :
             val backend = FakeBackend()
             backend.weather()
             backend.ok("dashboards/d1", HttpMethod.Put)
-            val state = DashboardState("d1", backend.api)
+            val state = DashboardState("d1", backend.api, backend.session, stateScope())
             state.load()
             state.select("city", listOf("Gdansk"))
             state.editing = true
@@ -138,6 +141,45 @@ class DashboardStatesTest :
             state.editing shouldBe false
             state.values shouldBe mapOf("city" to listOf("Gdansk"))
             state.dashboard?.variables?.size shouldBe 1
+        }
+
+        test("deletingTheHomeDashboardClearsThePreference") {
+            // given
+            val backend = FakeBackend()
+            val prefs = Prefs(homeDashboard = "d1")
+            val user = User(sub = "ann", role = EDITOR, prefs = prefs)
+            backend.session.signIn("t1", user)
+            backend.ok("dashboards/d1", HttpMethod.Delete)
+            backend.reply("me/prefs", user.copy(prefs = Prefs()), HttpMethod.Put)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            var deleted = false
+
+            // when
+            state.delete { deleted = true }
+            scope.settle()
+
+            // then
+            deleted shouldBe true
+            backend.sent(HttpMethod.Delete, "dashboards/d1").size shouldBe 1
+            backend.session.user?.prefs shouldBe Prefs()
+        }
+
+        test("failedDeleteKeepsTheDashboardAndShowsTheError") {
+            // given
+            val backend = FakeBackend()
+            backend.fail("dashboards/d1", HttpStatusCode.Forbidden, "Only the owner can delete", HttpMethod.Delete)
+            val scope = stateScope()
+            val state = DashboardState("d1", backend.api, backend.session, scope)
+            var deleted = false
+
+            // when
+            state.delete { deleted = true }
+            scope.settle()
+
+            // then
+            deleted shouldBe false
+            state.error shouldBe "Only the owner can delete"
         }
 
         test("editorLoadsDatasetsTeamsAndShares") {

@@ -217,6 +217,33 @@ class DashboardScreenTest :
             }
         }
 
+        test("deleteAsksFirst") {
+            uiTest(Size(1400f, 1000f)) {
+                // given
+                val backend = FakeBackend()
+                backend.weather()
+                backend.ok("dashboards/d1", HttpMethod.Delete)
+                show(backend) { DashboardScreen("d1", rememberNavController()) }
+                awaitText("Temp in Krakow")
+
+                // when
+                onAllNodesWithContentDescription("Delete dashboard")[0].performClick()
+                awaitText("Delete dashboard Weather?")
+                click("Cancel")
+
+                // then
+                backend.sent(HttpMethod.Delete, "dashboards/d1").size shouldBe 0
+
+                // when
+                onAllNodesWithContentDescription("Delete dashboard")[0].performClick()
+                awaitText("Delete dashboard Weather?")
+                click("Delete")
+
+                // then
+                waitUntil(timeoutMillis = WAIT_MILLIS) { backend.sent(HttpMethod.Delete, "dashboards/d1").size == 1 }
+            }
+        }
+
         test("missingDashboardShowsTheError") {
             uiTest {
                 // given

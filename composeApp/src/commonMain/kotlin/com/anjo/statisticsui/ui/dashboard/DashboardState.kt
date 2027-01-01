@@ -42,6 +42,8 @@ private val SEARCH_DEBOUNCE = 250.milliseconds
 class DashboardState(
     private val id: String,
     private val api: PlatformApi,
+    private val session: Session,
+    private val scope: CoroutineScope,
 ) {
     var dashboard by mutableStateOf<Dashboard?>(null)
         private set
@@ -49,6 +51,7 @@ class DashboardState(
     var values by mutableStateOf(emptyMap<String, VariableValue>())
         private set
     var editing by mutableStateOf(false)
+    var confirmingDelete by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
     val results = mutableStateMapOf<String, Result<QueryResult>>()
@@ -99,6 +102,17 @@ class DashboardState(
         dashboard = saved
         editing = false
         loadLabels(saved)
+    }
+
+    fun delete(onDeleted: () -> Unit) {
+        confirmingDelete = false
+        scope.attempt({ error = it }) {
+            api.delete(Kind.DASHBOARDS, id)
+            session.user?.prefs?.takeIf { it.homeDashboard == id }?.let { prefs ->
+                runSuspendCatching { api.putPrefs(prefs.copy(homeDashboard = null)) }
+            }
+            onDeleted()
+        }
     }
 }
 
@@ -258,7 +272,11 @@ class DimensionPickerState(
 fun rememberDashboardState(
     id: String,
     api: PlatformApi = koinInject(),
-): DashboardState = remember(id) { DashboardState(id, api) }
+    session: Session = koinInject(),
+): DashboardState {
+    val scope = rememberCoroutineScope()
+    return remember(id) { DashboardState(id, api, session, scope) }
+}
 
 @Composable
 fun rememberDashboardEditorState(

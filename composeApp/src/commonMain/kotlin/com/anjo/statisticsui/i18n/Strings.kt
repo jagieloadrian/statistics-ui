@@ -153,6 +153,8 @@ interface Strings {
     val retention: String
     val retentionHelp: String
     val saveDataset: String
+    val deleteDashboard: String
+    val deleteDashboardHelp: String
     val deleteDataset: String
     val deleteDatasetHelp: String
     val discardQuestion: String
@@ -235,6 +237,8 @@ interface Strings {
     fun every(period: String): String
 
     fun colorIs(color: String): String
+
+    fun deleteDashboardQuestion(title: String): String
 
     fun deleted(name: String): String
 

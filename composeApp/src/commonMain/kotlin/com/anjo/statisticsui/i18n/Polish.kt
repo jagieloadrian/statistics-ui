@@ -199,6 +199,8 @@ object Polish : Strings {
     override val retention = "Ile dni przechowywać"
     override val retentionHelp = "Puste pole oznacza przechowywanie bez końca"
     override val saveDataset = "Zapisz zbiór danych"
+    override val deleteDashboard = "Usuń dashboard"
+    override val deleteDashboardHelp = "Pomiary zostaną. Dashboardu nie da się przywrócić."
     override val deleteDataset = "Usuń zbiór danych"
     override val deleteDatasetHelp = "Usunie to też wszystkie jego rekordy. Nie da się tego cofnąć."
     override val discardQuestion = "Odrzucić niezapisane zmiany?"
@@ -281,6 +283,8 @@ object Polish : Strings {
     override fun every(period: String) = "Co $period"
 
     override fun colorIs(color: String) = "Kolor: $color"
+
+    override fun deleteDashboardQuestion(title: String) = "Usunąć dashboard $title?"
 
     override fun deleted(name: String) = "Usunięto: $name"
 

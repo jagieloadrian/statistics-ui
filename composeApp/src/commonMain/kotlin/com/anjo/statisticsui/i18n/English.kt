@@ -141,6 +141,8 @@ object English : Strings {
     override val retention = "Retention in days"
     override val retentionHelp = "Leave empty to keep records forever"
     override val saveDataset = "Save dataset"
+    override val deleteDashboard = "Delete dashboard"
+    override val deleteDashboardHelp = "The measurements stay. The dashboard cannot be restored."
     override val deleteDataset = "Delete dataset"
     override val deleteDatasetHelp = "This also deletes all its records. It cannot be undone."
     override val discardQuestion = "Discard unsaved changes?"
@@ -223,6 +225,8 @@ object English : Strings {
     override fun every(period: String) = "Every $period"
 
     override fun colorIs(color: String) = "Color: $color"
+
+    override fun deleteDashboardQuestion(title: String) = "Delete dashboard $title?"
 
     override fun deleted(name: String) = "Deleted $name"
 
